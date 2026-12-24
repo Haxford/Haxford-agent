@@ -1147,7 +1147,9 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           onPopupAccept={onPopupAccept}
           onPopupDismiss={onPopupDismiss}
           onPopQueued={() => store.popLastQueued()}
-          autocomplete={acVisible ? <SlashAutocomplete matches={acMatches} cursor={acCursor} /> : null}
+          autocomplete={
+            acVisible ? <SlashAutocomplete matches={acMatches} cursor={acCursor} typed={composerValue} /> : null
+          }
         />
 
         {/* Where you are and what is answering, on the terminal's last row:

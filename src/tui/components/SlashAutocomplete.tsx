@@ -9,6 +9,8 @@ export interface SlashAutocompleteProps {
   matches: CommandRow[]
   /** Selected index within `matches`. */
   cursor: number
+  /** The live composer text, so the typed prefix can be emphasized. */
+  typed?: string
 }
 
 /**
@@ -16,7 +18,7 @@ export interface SlashAutocompleteProps {
  * its one-line description dimmed. Rendered above the composer while its text
  * starts with '/'. Empty matches -> render nothing.
  */
-export function SlashAutocomplete({ matches, cursor }: SlashAutocompleteProps): React.ReactElement | null {
+export function SlashAutocomplete({ matches, cursor, typed }: SlashAutocompleteProps): React.ReactElement | null {
   if (matches.length === 0) return null
   const safeCursor = Math.min(cursor, matches.length - 1)
   // Show at most 6 rows to keep the popup compact.
@@ -29,13 +31,25 @@ export function SlashAutocomplete({ matches, cursor }: SlashAutocompleteProps): 
       {shown.map((row, i) => {
         const idx = start + i
         const selected = idx === safeCursor
+        // The part of the command the user actually typed is emphasized —
+        // the popup's answer to "why is this row here".
+        const q = (typed ?? "").trim().toLowerCase()
+        const matched = q.length > 1 && row.command.toLowerCase().startsWith(q)
+        const head = matched ? row.command.slice(0, q.length) : ""
+        const tail = matched ? row.command.slice(q.length) : row.command
         return (
           <Box key={row.command} gap={1}>
             <Text color={selected ? theme.accent : theme.muted}>{selected ? "▸" : " "}</Text>
             <Box width={10} flexShrink={0}>
               <Text bold={selected} color={selected ? theme.accent : undefined} dimColor={!selected}>
-                {row.command}
+                {head}
+                {!matched ? tail : null}
               </Text>
+              {matched ? (
+                <Text bold color={theme.accent}>
+                  {tail}
+                </Text>
+              ) : null}
             </Box>
             <Text dimColor>{row.description}</Text>
           </Box>

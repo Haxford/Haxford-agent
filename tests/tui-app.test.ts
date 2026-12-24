@@ -350,6 +350,20 @@ describe("SlashAutocomplete popup", () => {
     expect(frame).not.toContain("▸")
   })
 
+  test("with a typed prefix the command text stays whole (emphasis is colour only)", () => {
+    const matches = COMMANDS.filter((c) => c.command === "/model")
+    for (const typed of ["/mo", "/MODE", undefined]) {
+      const inst = renderFixed(
+        React.createElement(SlashAutocomplete, { matches, cursor: 0, typed }),
+      )
+      const frame = inst.lastFrame() ?? ""
+      // The split render (typed head + tail) never drops or duplicates text.
+      expect(frame).toContain("/model")
+      expect(frame).toContain("switch the active model")
+      inst.unmount()
+    }
+  })
+
   test("lists matching commands with descriptions, marks the selected row", () => {
     const matches = COMMANDS.filter((c) => c.command.startsWith("/m")) // /model, /mode
     const inst = renderFixed(React.createElement(SlashAutocomplete, { matches, cursor: 0 }))
