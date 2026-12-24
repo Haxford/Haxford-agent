@@ -364,6 +364,11 @@ export function ModelPicker({
         if (row.connected) {
           setSelectedProvider(row.name)
           setLevel(2)
+        } else if (row.connectable) {
+          // Entering an unconnected provider's model list is a dead end;
+          // route straight into its connect flow instead. The host opens the
+          // dialog; the provider name rides along for context.
+          onProviderConnect?.(row.name)
         }
       } else if (input && !key.ctrl && !key.meta && input.length > 0) {
         // Live filter by substring; reset cursor + page. Accept multi-char
@@ -396,10 +401,14 @@ export function ModelPicker({
     } else if (key.return) {
       const sel = pageModels[safeModelCursor]
       if (sel !== undefined && sel.available) onSelect(sel.spec)
-    } else if (input && !key.ctrl && !key.meta && /^[a-zA-Z0-9 _./-]$/.test(input)) {
-      setQuery((q) => q + input)
-      setPage(0)
-      setCursor(0)
+    } else if (input && !key.ctrl && !key.meta && input.length > 0) {
+      // Accept multi-char input (paste), same as the provider list level.
+      const printable = input.replace(/[^\x20-\x7e]/g, "")
+      if (printable.length > 0) {
+        setQuery((q) => q + printable)
+        setPage(0)
+        setCursor(0)
+      }
     } else if (key.backspace || key.delete) {
       setQuery((q) => q.slice(0, -1))
       setPage(0)

@@ -41,6 +41,9 @@ export function SlashAutocomplete({ matches, cursor }: SlashAutocompleteProps): 
           </Box>
         )
       })}
+      {matches.length > shown.length ? (
+        <Text dimColor>{`+${matches.length - shown.length} more — keep typing`}</Text>
+      ) : null}
     </Box>
   )
 }

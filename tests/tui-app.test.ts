@@ -530,6 +530,29 @@ describe("ModelPicker two-level render", () => {
     inst.unmount()
   })
 
+  test("enter on an unconnected connectable provider opens its connect flow", async () => {
+    const connect: string[] = []
+    const inst = renderFixed(
+      React.createElement(ModelPicker, {
+        models,
+        current: "anthropic/claude-sonnet-5",
+        onSelect: () => {},
+        onCancel: () => {},
+        providerCatalog: catalog,
+        onProviderConnect: (p) => connect.push(p),
+      }),
+    )
+    await flush()
+    // Level-1 order: connected providers first, then unconnected
+    // alphabetically (moonshot, ollama, openai), so one down lands on moonshot.
+    inst.stdin.write("\x1b[B")
+    await flush()
+    inst.stdin.write("\r")
+    await flush()
+    expect(connect).toEqual(["moonshot"])
+    inst.unmount()
+  })
+
   test("level-1 hides the connect row when no host hook is wired", () => {
     const inst = renderFixed(
       React.createElement(ModelPicker, {

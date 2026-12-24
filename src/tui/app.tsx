@@ -186,11 +186,30 @@ export function isExactCommandMatch(matches: CommandRow[], value: string): boole
   return matches.length === 1 && matches[0]!.command === value.trim().toLowerCase()
 }
 
-/** Match commands by case-insensitive prefix; returns the canonical rows. */
+/**
+ * Case-insensitive subsequence match: every character of q appears in s in
+ * order. Used as the fallback so "/mt" finds /model and "/ss" finds /sessions.
+ */
+function subsequence(s: string, q: string): boolean {
+  let at = 0
+  for (const ch of s) {
+    if (ch === q[at]) at++
+    if (at === q.length) return true
+  }
+  return at === q.length
+}
+
+/**
+ * Match commands by case-insensitive prefix; when nothing matches, fall back
+ * to a subsequence match across the command name (the omp-style popup).
+ * Prefix hits keep COMMANDS order; fuzzy hits fill the rest.
+ */
 export function matchCommands(prefix: string): CommandRow[] {
   const p = prefix.trim().toLowerCase()
   if (p.length === 0 || !p.startsWith("/")) return []
-  return COMMANDS.filter((c) => c.command.startsWith(p) || c.command.toLowerCase().startsWith(p))
+  const byPrefix = COMMANDS.filter((c) => c.command.toLowerCase().startsWith(p))
+  if (byPrefix.length > 0) return byPrefix
+  return COMMANDS.filter((c) => subsequence(c.command.toLowerCase(), p))
 }
 
 /**

@@ -29,7 +29,8 @@ import { loadConfig, saveGlobalProviderCredential } from "./config/index.ts"
 import { loadProjectModel, saveProjectModel } from "./config/state.ts"
 import { listSkills, loadExtensibility, reloadExtensions, type ExtensibilityState } from "./extend/index.ts"
 import { createAskHandler, type Mode } from "./permission/engine.ts"
-import { defaultModelSpec, fetchOpenRouterCatalog, listKnownModels, refreshOpenRouterCatalog, verifyProviderKey } from "./providers/index.ts"
+import { defaultModelSpec, fetchOpenRouterCatalog, listKnownModels, listKnownModelsAsync, refreshOpenRouterCatalog, verifyProviderKey } from "./providers/index.ts"
+import type { CatalogModel } from "./providers/index.ts"
 import { APP_VERSION } from "./providers/attribution.ts"
 import { performUpdate } from "./update.ts"
 import {
@@ -61,7 +62,7 @@ Usage:
   haxford -p "<prompt>"        Print mode: non-interactive, streams to stdout
 
 Options:
-  -m, --model <spec>           provider/model (default: config or deepseek/deepseek-chat-v3.1)
+  -m, --model <spec>           provider/model (default: config or openrouter/deepseek/deepseek-chat-v3.1)
       --mode <mode>            build | auto | plan  (default: build)
       --agent <name>           run as a named agent from .haxford/agents/ or ~/.haxford/agents/
   -p, --print                  Non-interactive print mode
@@ -449,61 +450,55 @@ async function runTui(
   // Model picker contents: curated per-provider lists (availability-honest)
   // enriched + extended by the live OpenRouter catalog (label/ctx/pricing).
   // Offline or unauthenticated, the picker degrades to the curated list.
-  const curated = listKnownModels(config)
-  let catalog = await fetchOpenRouterCatalog()
-  let bySpec = new Map(catalog.map((c) => [c.spec, c]))
-  const openrouterReady = curated.some(
-    (m) => m.available && m.spec.startsWith("openrouter/"),
-  )
-  // Providers connected mid-session via /connect land here.
-  const runtimeConnected = new Set(
-    curated.filter((m) => m.available).map((m) => m.spec.slice(0, m.spec.indexOf("/"))),
-  )
-  const allProviderNames = [
-    ...new Set([...curated, ...catalog].map((m) => m.spec.slice(0, m.spec.indexOf("/")))),
-  ].sort()
-  const curatedSpecs = new Set([model, ...curated.map((m) => m.spec)])
-  let knownModelMaterials = {
-    curated,
-    bySpec,
-    openrouterReady: curated.some((m) => m.available && m.spec.startsWith("openrouter/")),
-    curatedSpecs,
-  }
-  const knownModels: ModelOption[] = [
-    ...[...curatedSpecs].map((spec) => {
-      const known = curated.find((m) => m.spec === spec)
-      return {
-        spec,
-        available: known?.available ?? true,
-        ...(bySpec.get(spec) ?? {}),
-      }
-    }),
-    ...catalog
-      .filter((c) => !curatedSpecs.has(c.spec))
-      .map((c) => ({ ...c, available: openrouterReady })),
-  ]
+  //
+  // Availability is recomputed per render inside buildElement: daemon-backed
+  // providers (ollama, llama.cpp) only count as available once a probe has
+  // answered, and probes started by the first render land later — a snapshot
+  // taken here would pin them to "unconnected" until restart. The catalog
+  // fetch is deliberately not awaited: it must never delay the first paint,
+  // so the picker starts on the curated list and re-renders when it lands.
+  let catalog: CatalogModel[] = []
+  let bySpec = new Map(catalog.map((c) => [c.spec, c] as const))
+  void fetchOpenRouterCatalog().then((models) => {
+    if (models.length === 0) return
+    catalog = models
+    bySpec = new Map(catalog.map((c) => [c.spec, c] as const))
+    app.rerender(buildElement())
+  })
 
   // `app` is assigned by the render call below; callbacks only fire after
   // that, so closing over it is safe.
   const buildElement = (): React.ReactElement => {
-    // Recomputed per render: /connect changes availability at runtime.
-    const providerCatalog = allProviderNames
+    // Recomputed per render: /connect and settled probes change availability
+    // at runtime.
+    const curated = listKnownModels(config)
+    const runtimeConnected = new Set(
+      curated.filter((m) => m.available).map((m) => m.spec.slice(0, m.spec.indexOf("/"))),
+    )
+    const openrouterReady = curated.some(
+      (m) => m.available && m.spec.startsWith("openrouter/"),
+    )
+    const curatedSpecs = new Set([model, ...curated.map((m) => m.spec)])
+    const providerCatalog = [...new Set(
+      [...curated, ...catalog].map((m) => m.spec.slice(0, m.spec.indexOf("/"))),
+    )]
       .map((name) => ({ name, connected: runtimeConnected.has(name) }))
       .sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name))
     const models: ModelOption[] = [
-      ...knownModelMaterials.curated.map((m) => ({
-        ...m,
-        available:
-          m.available ||
-          runtimeConnected.has(m.spec.slice(0, m.spec.indexOf("/"))),
-        ...(knownModelMaterials.bySpec.get(m.spec) ?? {}),
-      })),
+      ...[...curatedSpecs].map((spec) => {
+        const known = curated.find((m) => m.spec === spec)
+        return {
+          spec,
+          available: known?.available ?? true,
+          ...(bySpec.get(spec) ?? {}),
+        }
+      }),
       ...catalog
-        .filter((c) => !knownModelMaterials.curatedSpecs.has(c.spec))
+        .filter((c) => !curatedSpecs.has(c.spec))
         .map((c) => ({
           ...c,
           available:
-            knownModelMaterials.openrouterReady ||
+            openrouterReady ||
             runtimeConnected.has(c.spec.slice(0, c.spec.indexOf("/"))),
         })),
     ]
@@ -530,20 +525,13 @@ async function runTui(
             await saveGlobalProviderCredential(provider, apiKey, baseURL)
             if (!config.providers) config.providers = {}
             config.providers[provider] = { apiKey, ...(baseURL ? { baseURL } : {}) }
-            runtimeConnected.add(provider)
             // A freshly-authed OpenRouter key unlocks its live catalog: bypass
             // the cache and re-fetch so the picker shows the new models on the
             // next rerender. Other providers only flip availability, which the
-            // runtimeConnected set already covers.
+            // per-render availability recompute already covers.
             if (provider === "openrouter") {
               catalog = await refreshOpenRouterCatalog()
-              bySpec = new Map(catalog.map((c) => [c.spec, c]))
-              knownModelMaterials = {
-                curated,
-                bySpec,
-                openrouterReady: true,
-                curatedSpecs,
-              }
+              bySpec = new Map(catalog.map((c) => [c.spec, c] as const))
             }
             // Transient status hint, NOT a transcript notice — same role mode
             // switches play via the persistent status bar, but time-boxed (2s).
@@ -600,6 +588,13 @@ async function runTui(
   }
 
   const app = render(buildElement())
+
+  // The first synchronous render read availability before any daemon probe
+  // (ollama, llama.cpp) could answer, and the catalog fetch is still in
+  // flight. Once both settle, rerender once so the picker tells the truth
+  // without waiting for an unrelated keystroke.
+  void Promise.all([listKnownModelsAsync(config), fetchOpenRouterCatalog()])
+    .then(() => app.rerender(buildElement()))
 
   if (args.prompt) onPrompt(args.prompt)
 }

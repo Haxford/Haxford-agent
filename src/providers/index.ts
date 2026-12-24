@@ -226,6 +226,46 @@ function runProbe(
 }
 
 /* -------------------------------------------------------------------------- */
+/* llama.cpp                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * llama.cpp is local-first and keyless: llama-server (default port 8080)
+ * speaks OpenAI chat completions and ignores the model field, serving
+ * whichever model was loaded at startup. LLAMACPP_HOST overrides the host.
+ */
+function llamacppTarget(): { baseURL: string; apiKey: string } {
+  const raw = env("LLAMACPP_HOST") ?? "http://localhost:8080"
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`
+  // The local server ignores the key, but the SDK requires a non-empty one.
+  return { baseURL: `${withScheme.replace(/\/+$/, "")}/v1`, apiKey: "llamacpp" }
+}
+
+const LLAMACPP_PROBE_TIMEOUT_MS = 1_500
+
+/**
+ * llama-server exposes /health next to /v1: 200 once the model is loaded, 503
+ * while it is still warming up. Either way a server is listening — but only a
+ * ready server can answer, so treat 503 like an unreachable one.
+ *
+ * Never throws — an unreachable server is a normal outcome, not an error.
+ */
+async function probeLlamaCpp(target: string): Promise<boolean> {
+  const root = target.replace(/\/v1\/?$/, "")
+  try {
+    const response = await fetch(`${root}/health`, {
+      headers: attributionHeaders("llamacpp"),
+      signal: AbortSignal.timeout(LLAMACPP_PROBE_TIMEOUT_MS),
+    })
+    // We only care that something answered; drop the body promptly.
+    await response.body?.cancel()
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Registry                                                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -287,6 +327,16 @@ const PROVIDERS: Record<string, ProviderDef> = {
     probe: probeOllama,
     probeTarget: () => ollamaTarget().baseURL,
     knownModels: ["llama3.3", "qwen3-coder", "glm-4.6", "gpt-oss:120b"],
+  },
+  llamacpp: {
+    api: "chat",
+    resolveApiKey: () => llamacppTarget().apiKey,
+    resolveBaseURL: () => llamacppTarget().baseURL,
+    probe: probeLlamaCpp,
+    probeTarget: () => llamacppTarget().baseURL,
+    // llama-server serves whatever model was loaded and ignores the model
+    // field. LLAMACPP_MODEL renames the picker entry to match the load.
+    knownModels: [env("LLAMACPP_MODEL") ?? "default"],
   },
   zai: {
     envKey: "Z_AI_API_KEY",
@@ -863,9 +913,9 @@ export interface VerifyEndpoint {
  *  - openai, zai, moonshot, opencode, and any OpenAI-compatible gateway:
  *                GET {base}/models with `Authorization: Bearer`.
  *
- * Not handled here: `ollama` (keyless — a daemon reachability probe) and
- * `codex` (a ChatGPT login token, not an API key). `verifyProviderKey` takes
- * those before it gets this far.
+ * Not handled here: `ollama` and `llamacpp` (keyless — daemon reachability
+ * probes) and `codex` (a ChatGPT login token, not an API key).
+ * `verifyProviderKey` takes those before it gets this far.
  */
 export function verifyEndpoint(
   provider: string,
@@ -945,6 +995,21 @@ export async function verifyProviderKey(
     return reachable
       ? { ok: true }
       : { ok: false, error: `Could not reach Ollama at ${target}. Is the daemon running?` }
+  }
+
+  // llama.cpp is keyless too; verification is a server readiness probe.
+  if (canonical === "llamacpp") {
+    const def = PROVIDERS[canonical]
+    const target =
+      (baseURL ?? "").trim() || def?.resolveBaseURL?.() || llamacppTarget().baseURL
+    const ready = await probeLlamaCpp(target)
+    return ready
+      ? { ok: true }
+      : {
+          ok: false,
+          error: `Could not reach llama.cpp at ${target}. ` +
+            `Is llama-server running, and has the model finished loading?`,
+        }
   }
 
   if (apiKey.trim() === "") return { ok: false, error: "API key is empty." }

@@ -165,6 +165,46 @@ describe("verifyEndpoint: URL and auth header per provider", () => {
 })
 
 /* -------------------------------------------------------------------------- */
+/* llama.cpp: keyless local provider                                           */
+/* -------------------------------------------------------------------------- */
+
+describe("llama.cpp: keyless local provider", () => {
+  test("verification probes /health, not /models, and carries no key", async () => {
+    const calls = stubFetch(200)
+    await expect(verifyProviderKey("llamacpp", "")).resolves.toEqual({ ok: true })
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toBe("http://localhost:8080/health")
+    expect(calls[0]?.headers["authorization"]).toBeUndefined()
+  })
+
+  test("a baseURL override swaps the probed host, /v1 stripped", async () => {
+    const calls = stubFetch(200)
+    await verifyProviderKey("llamacpp", "", "http://box.internal:8080/v1")
+    expect(calls[0]?.url).toBe("http://box.internal:8080/health")
+  })
+
+  test("a warming-up server (503) reads as not ready, with a hint", async () => {
+    stubFetch(503)
+    const result = await verifyProviderKey("llamacpp", "")
+    expect(result.ok).toBe(false)
+    expect(result.ok === false && result.error).toMatch(/llama-server/)
+  })
+
+  test("an unreachable server is an error, never a throw", async () => {
+    globalThis.fetch = (() => {
+      throw new Error("ECONNREFUSED")
+    }) as unknown as typeof fetch
+    const result = await verifyProviderKey("llamacpp", "")
+    expect(result.ok).toBe(false)
+    expect(result.ok === false && result.error).toMatch(/llama\.cpp/)
+  })
+
+  test("resolveModel builds without any credential", () => {
+    expect(() => resolveModel("llamacpp/default", {})).not.toThrow()
+  })
+})
+
+/* -------------------------------------------------------------------------- */
 /* The request that actually goes out                                          */
 /* -------------------------------------------------------------------------- */
 
@@ -245,7 +285,7 @@ describe("provider attribution", () => {
   })
 
   test("every other provider carries a versioned User-Agent with a URL", () => {
-    for (const provider of ["anthropic", "openai", "zai", "moonshot", "ollama"]) {
+    for (const provider of ["anthropic", "openai", "zai", "moonshot", "ollama", "llamacpp"]) {
       expect(attributionHeaders(provider)).toEqual({
         "User-Agent": `Haxford-Agent/${APP_VERSION} (+${APP_URL})`,
       })
