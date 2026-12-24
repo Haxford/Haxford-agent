@@ -27,6 +27,8 @@ function mount(overrides: {
   onModeChange?: (m: "build" | "auto" | "plan") => void
   onCompact?: () => void
   onNewSession?: () => void
+  onConnectProvider?: (provider: string, apiKey: string, baseURL?: string) => void
+  providerCatalog?: ProviderCatalogEntry[]
   listSessions?: () => Promise<SessionInfo[]>
 } = {}) {
   const store = createTuiStore([])
@@ -50,6 +52,8 @@ function mount(overrides: {
     onCompact: () => { calls.compact++; overrides.onCompact?.() },
     onExit: () => {},
     onNewSession: () => { calls.newSessions++; overrides.onNewSession?.() },
+    onConnectProvider: overrides.onConnectProvider,
+    providerCatalog: overrides.providerCatalog,
     listSessions: overrides.listSessions ?? (async () => []),
     onResumeSession: () => {},
   })
@@ -59,6 +63,8 @@ function mount(overrides: {
 
 describe("HaxfordApp rendering + app-level input", () => {
   test("a fresh install tips the user toward /connect; a chosen model clears it", () => {
+    // Without a host connect hook the guided flow cannot run — the tip is the
+    // fallback.
     const withNone = mount({ model: "" })
     expect(withNone.inst.lastFrame() ?? "").toContain("Tip:")
     expect(withNone.inst.lastFrame() ?? "").toContain("/connect")
@@ -67,6 +73,36 @@ describe("HaxfordApp rendering + app-level input", () => {
     const withModel = mount()
     expect(withModel.inst.lastFrame() ?? "").not.toContain("Tip:")
     withModel.inst.unmount()
+  })
+
+  test("guided first run opens connect at startup when a host hook exists", () => {
+    const connected: { provider: string; key: string; url?: string }[] = []
+    const { inst } = mount({
+      model: "",
+      providerCatalog: [
+        { name: "anthropic", connected: false },
+        { name: "openai", connected: false },
+      ],
+      onConnectProvider: (provider, key, url) => connected.push({ provider, key, url }),
+    })
+    const frame = inst.lastFrame() ?? ""
+    // The dialog is already up — the user never has to discover /connect.
+    expect(frame).toContain("connect a provider")
+    expect(frame).not.toContain("Tip:")
+    inst.unmount()
+  })
+
+  test("a configured model never triggers the guided flow", () => {
+    const { inst } = mount({
+      providerCatalog: [
+        { name: "anthropic", connected: false },
+        { name: "openai", connected: false },
+      ],
+      onConnectProvider: () => {},
+    })
+    expect(inst.lastFrame() ?? "").not.toContain("connect a provider")
+    expect(inst.lastFrame() ?? "").not.toContain("Tip:")
+    inst.unmount()
   })
 
   test("initial render shows the geometric-H header and the footer", () => {

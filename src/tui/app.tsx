@@ -797,12 +797,14 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   )
 
   const closeModelPicker = useCallback(() => {
+    setPickerProvider(undefined) // a later /model starts at the chooser
     clearHint()
     setUi((u) => ({ ...u, showModelPicker: false }))
   }, [clearHint])
 
   const selectModel = useCallback(
     (spec: string) => {
+      setPickerProvider(undefined)
       closeModelPicker()
       onModelChange(spec)
     },
@@ -818,9 +820,15 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
     (provider: string, apiKey: string, baseURL?: string) => {
       setConnectProvider(undefined)
       setUi((u) => ({ ...u, showConnect: false }))
+      // In the guided flow the very next step is picking a model from the
+      // provider just connected — one pass, no second command to discover.
+      if (guidedStart.current && providerCatalog?.some((p) => p.name === provider)) {
+        setPickerProvider(provider)
+        setUi((u) => ({ ...u, showModelPicker: true }))
+      }
       onConnectProvider?.(provider, apiKey, baseURL)
     },
-    [onConnectProvider],
+    [onConnectProvider, providerCatalog],
   )
 
   // The /model picker's "+ connect a provider…" row routes here. The host
@@ -828,6 +836,28 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   // which the app already renders when `showConnect` is true. Without a host
   // hook the row is hidden, so this never fires.
   const [connectProvider, setConnectProvider] = useState<string | undefined>(undefined)
+  // Guided first run: with no model configured the session opens straight
+  // into connect, then straight into that provider's model list — provider,
+  // key, model in one pass. Esc skips at any point (the tip line stays as the
+  // fallback) and it never re-arms within the session.
+  const guidedStart = useRef(false)
+  const [pickerProvider, setPickerProvider] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    if (
+      model.length === 0 &&
+      !guidedStart.current &&
+      onConnectProvider !== undefined &&
+      providerCatalog !== undefined &&
+      providerCatalog.length > 0 &&
+      pending === undefined
+    ) {
+      guidedStart.current = true
+      setConnectProvider(undefined)
+      setUi((u) => ({ ...u, showConnect: true }))
+    }
+    // Runs once on mount; the guards keep it from re-arming later.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const handleProviderConnect = useCallback(
     (_provider: string) => {
       clearHint()
@@ -1062,6 +1092,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
               onSelect={selectModel}
               onCancel={closeModelPicker}
               providerCatalog={providerCatalog}
+              initialProvider={pickerProvider}
               onProviderConnect={providerCatalog?.length && onConnectProvider ? handleProviderConnect : onProviderConnect}
             />
           </Box>

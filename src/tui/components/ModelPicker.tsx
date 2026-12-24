@@ -236,6 +236,11 @@ export interface ModelPickerProps {
   /** Optional host catalog of known providers, driving the level-1 connect rows. */
   providerCatalog?: ProviderCatalogEntry[]
   /**
+   * Open straight at this provider's model list (level 2) — the guided first
+   * run lands here right after connecting. Unknown names fall back to level 1.
+   */
+  initialProvider?: string
+  /**
    * Called when the user selects the "+ connect a provider…" row in level 1.
    * The host owns persistence and rerender. Optional so unwired hosts keep the
    * row hidden.
@@ -263,12 +268,19 @@ export function ModelPicker({
   onCancel,
   providerCatalog,
   onProviderConnect,
+  initialProvider,
 }: ModelPickerProps): React.ReactElement {
   const { columns, rows } = useTerminalSize(useStdout().stdout)
   const pageSize = Math.min(8, Math.max(1, rows - 12))
   const all = useMemo(() => normalizeModels(models), [models])
   const providers = useMemo(() => groupProviders(all, providerCatalog), [all, providerCatalog])
-  const [provider, setProvider] = useState<string>()
+  // The guided first run opens the picker straight at the provider that was
+  // just connected, so the flow is provider -> key -> model in one pass.
+  const [provider, setProvider] = useState<string | undefined>(() => {
+    if (initialProvider === undefined || !providerCatalog?.some((p) => p.name === initialProvider))
+      return undefined
+    return initialProvider
+  })
   const [query, setQuery] = useState("")
   const [cursor, setCursor] = useState(0)
 
