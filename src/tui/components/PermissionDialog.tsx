@@ -43,6 +43,19 @@ function subjectOf(request: PermissionRequest): string | undefined {
   return typeof v === "string" ? v : undefined
 }
 
+/**
+ * True when the args block would repeat exactly what the title and subject
+ * already show — the common single-argument case (`{ command: "…" }`), which
+ * otherwise prints the same command three times in one box.
+ */
+function argsRedundant(request: PermissionRequest, subject: string | undefined): boolean {
+  const entries = Object.entries(request.args)
+  if (entries.length !== 1) return false
+  const [key, value] = entries[0]!
+  if (typeof value !== "string") return false
+  return value === subject || value === request.title
+}
+
 export function PermissionDialog({ request }: PermissionDialogProps): React.ReactElement {
   const kind = actionKind(request.tool)
   const subject = subjectOf(request)
@@ -75,10 +88,12 @@ export function PermissionDialog({ request }: PermissionDialogProps): React.Reac
       {subject !== undefined ? (
         <Text dimColor wrap="truncate-end">{subject}</Text>
       ) : null}
-      <Box flexDirection="column" marginTop={1}>
-        <Text dimColor>{"args:"}</Text>
-        <Text color={theme.muted}>{args}</Text>
-      </Box>
+      {!argsRedundant(request, subject) ? (
+        <Box flexDirection="column" marginTop={1}>
+          <Text dimColor>{"args:"}</Text>
+          <Text color={theme.muted}>{args}</Text>
+        </Box>
+      ) : null}
       <Box gap={3} marginTop={1}>
         <Text>
           <Text color={theme.success} bold>{"[a]"}</Text>
