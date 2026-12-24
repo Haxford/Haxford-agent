@@ -7,6 +7,10 @@ on:
 
 permissions:
   contents: write
+  # Signing the SLSA build provenance for every release artifact; verifiable
+  # offline with `gh attestation verify <file> -R Haxford/Haxo-Agent`.
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -63,6 +67,16 @@ jobs:
       - name: checksums
         run: cd dist && sha256sum *.tar.gz > checksums.txt && cat checksums.txt
 
+      # Sign WHERE each artifact was built before publishing: a tarball from a
+      # random repo is only trustworthy if its build provenance is verifiable,
+      # which is the same bar omp and opencode hold their installers to.
+      - uses: actions/attest-build-provenance@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/checksums.txt
+
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
@@ -71,3 +85,26 @@ jobs:
             dist/checksums.txt
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+  # Publishes haxo and @haxo/<target> to npm. Requires the NPM_TOKEN secret
+  # (an npm automation token for the `haxo` package) — the job skips cleanly
+  # until it is set; add it under repo Settings → Secrets → Actions.
+  publish-npm:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: publish platform + meta packages
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NPM_TOKEN:-}" ]; then
+            echo "NPM_TOKEN not set; skipping npm publish"
+            exit 0
+          fi
+          echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > ~/.npmrc
+          bash npm/publish.sh

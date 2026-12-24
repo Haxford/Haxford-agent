@@ -16,6 +16,8 @@ curl -fsSL https://raw.githubusercontent.com/Haxford/Haxo-Agent/main/install.sh 
 
 Downloads the prebuilt binary for your platform (Linux x64/arm64 incl. musl, macOS Intel/Apple Silicon, `-baseline` builds for non-AVX2 x86-64), verifies the sha256 checksum, and installs to `~/.local/bin`. Re-run to upgrade; set `HAXO_VERSION=v0.1.0` to pin.
 
+Or with npm (downloads the binary for your platform, no Bun needed): `npm i -g haxo`
+
 Build from source instead: requires [Bun](https://bun.sh) ≥ 1.2.
 
 ```bash
