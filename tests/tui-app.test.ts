@@ -518,6 +518,8 @@ describe("ModelPicker two-level render", () => {
     // Title and a connected provider.
     expect(frame).toContain("switch model")
     expect(frame).toContain("anthropic")
+    // The active model's provider is marked with the level-2 gutter dot.
+    expect(frame).toContain("●")
     // A model count hint.
     expect(frame).toContain("2 models")
     // Unconnected catalog providers are present too.

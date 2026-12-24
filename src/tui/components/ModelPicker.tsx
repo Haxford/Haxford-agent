@@ -440,11 +440,15 @@ export function ModelPicker({
           <Box flexDirection="column" marginTop={1}>
             {pageProviders.map((row, i) => {
               const selected = i === safeProviderCursor
+              // The active model's provider carries the same gutter dot level 2
+              // uses for the active model, so "where am I" reads at both levels.
+              const isCurrent = providerOf(current) === row.name
               return (
                 <Box key={row.name} flexDirection="row" gap={1}>
                   <Text color={selected ? theme.accent : theme.muted}>
                     {selected ? "▸" : " "}
                   </Text>
+                  <Text color={isCurrent ? theme.accent : undefined}>{isCurrent ? "●" : " "}</Text>
                   <Text
                     bold={selected && row.connected}
                     color={row.connected ? (selected ? theme.accent : undefined) : theme.muted}
