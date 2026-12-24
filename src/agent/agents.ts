@@ -309,17 +309,20 @@ export function pickMode(cliMode: Mode, cliExplicit: boolean, agent?: NamedAgent
 }
 
 /**
- * The effective model spec: explicit `--model`, then the named agent, then
- * the usual chain (project state, config, curated default).
+ * The effective model spec: explicit `--model`, then the named agent, then the
+ * usual chain (project state, config, HAXFORD_MODEL env). Undefined when
+ * nothing is configured — there is no built-in default, so a fresh install
+ * starts with no model until one is chosen (and the choice is then remembered
+ * per project by the host).
  */
 export function pickModel(
   agent: NamedAgent | undefined,
   cliModel: string | undefined,
   projectModel: string | undefined,
   configModel: string | undefined,
-  fallback: string,
-): string {
-  return cliModel ?? agent?.model ?? projectModel ?? configModel ?? fallback
+  envModel?: string | undefined,
+): string | undefined {
+  return cliModel ?? agent?.model ?? projectModel ?? configModel ?? envModel
 }
 
 /**

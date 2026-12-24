@@ -186,11 +186,30 @@ export function isExactCommandMatch(matches: CommandRow[], value: string): boole
   return matches.length === 1 && matches[0]!.command === value.trim().toLowerCase()
 }
 
-/** Match commands by case-insensitive prefix; returns the canonical rows. */
+/**
+ * Case-insensitive subsequence match: every character of q appears in s in
+ * order. Used as the fallback so "/mt" finds /model and "/ss" finds /sessions.
+ */
+function subsequence(s: string, q: string): boolean {
+  let at = 0
+  for (const ch of s) {
+    if (ch === q[at]) at++
+    if (at === q.length) return true
+  }
+  return at === q.length
+}
+
+/**
+ * Match commands by case-insensitive prefix; when nothing matches, fall back
+ * to a subsequence match across the command name (the omp-style popup).
+ * Prefix hits keep COMMANDS order; fuzzy hits fill the rest.
+ */
 export function matchCommands(prefix: string): CommandRow[] {
   const p = prefix.trim().toLowerCase()
   if (p.length === 0 || !p.startsWith("/")) return []
-  return COMMANDS.filter((c) => c.command.startsWith(p) || c.command.toLowerCase().startsWith(p))
+  const byPrefix = COMMANDS.filter((c) => c.command.toLowerCase().startsWith(p))
+  if (byPrefix.length > 0) return byPrefix
+  return COMMANDS.filter((c) => subsequence(c.command.toLowerCase(), p))
 }
 
 /**
@@ -608,6 +627,19 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
       switch (action.kind) {
         case "prompt":
           if (action.text.length === 0) return
+          if (model.length === 0) {
+            // No model chosen yet (no built-in default): the first prompt
+            // opens the picker instead of failing inside the loop with a
+            // resolution error. The host remembers the choice per project.
+            setUi((u) => ({
+              ...u,
+              showHelp: false,
+              showSessions: { kind: "idle" },
+              showModelPicker: true,
+            }))
+            showHint("pick a model first — it is remembered for this project", HINT_MS * 2)
+            return
+          }
           // Non-slash prompt (or /init): the HOST owns creating/persisting the
           // user message and running the loop.
           onPrompt(action.text)
@@ -726,7 +758,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           return
       }
     },
-    [changeMode, listAgents, listSkills, mode, onAbort, onCompact, onConnectProvider, onExit, onNewSession, onPrompt, onReload, pending, providerCatalog, resetOverlays, showHint, store],
+    [changeMode, listAgents, listSkills, mode, model, onAbort, onCompact, onConnectProvider, onExit, onNewSession, onPrompt, onReload, pending, providerCatalog, resetOverlays, showHint, store],
   )
 
   // The composer stays live while a run is in flight: submitting there
@@ -1115,7 +1147,9 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           onPopupAccept={onPopupAccept}
           onPopupDismiss={onPopupDismiss}
           onPopQueued={() => store.popLastQueued()}
-          autocomplete={acVisible ? <SlashAutocomplete matches={acMatches} cursor={acCursor} /> : null}
+          autocomplete={
+            acVisible ? <SlashAutocomplete matches={acMatches} cursor={acCursor} typed={composerValue} /> : null
+          }
         />
 
         {/* Where you are and what is answering, on the terminal's last row:

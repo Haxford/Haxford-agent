@@ -319,6 +319,30 @@ describe("states: interruption and errors are inline, not chrome", () => {
     expect(frame).toContain("run command")
     expect(frame).toContain("[a] allow once")
   })
+
+  test("a single-arg request that restates the subject prints it once", () => {
+    const frame = frameOf(
+      React.createElement(PermissionDialog, {
+        request: { sessionID: "s", tool: "bash", title: "rm -rf /tmp/x", args: { command: "rm -rf /tmp/x" } },
+      }),
+    )
+    expect(frame).toContain("rm -rf /tmp/x")
+    expect(frame).not.toContain("args:")
+  })
+
+  test("multi-arg or distinct-arg requests still show the args block", () => {
+    const frame = frameOf(
+      React.createElement(PermissionDialog, {
+        request: {
+          sessionID: "s", tool: "bash", title: "install deps",
+          args: { command: "npm install", timeout: 120 },
+        },
+      }),
+    )
+    expect(frame).toContain("args:")
+    expect(frame).toContain("npm install")
+    expect(frame).toContain("120")
+  })
 })
 
 // ---------------------------------------------------------------------------

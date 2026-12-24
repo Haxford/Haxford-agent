@@ -256,7 +256,7 @@ function mergePermission(
  * user a clear warning before they start a session that will fail.
  */
 const KNOWN_PROVIDERS = new Set([
-  "anthropic", "openai", "openrouter", "ollama", "zai", "moonshot", "opencode", "codex",
+  "anthropic", "openai", "openrouter", "ollama", "llamacpp", "zai", "moonshot", "opencode", "codex",
 ])
 
 /**

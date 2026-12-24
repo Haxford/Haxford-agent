@@ -6,6 +6,7 @@ import {
   deleteBackward,
   deleteForward,
   insertText,
+  sanitizeInput,
   lineAndColumn,
   moveCursorLeft,
   moveCursorRight,
@@ -18,6 +19,27 @@ import {
 function state(value: string, cursor: number): EditorState {
   return { value, cursor }
 }
+
+describe("sanitizeInput", () => {
+  test("printable text, newlines and emoji pass through untouched", () => {
+    expect(sanitizeInput("hello world")).toBe("hello world")
+    expect(sanitizeInput("two\nlines")).toBe("two\nlines")
+    expect(sanitizeInput("😀")).toBe("😀")
+  })
+
+  test("terminal mode sequences that ride in on pastes are stripped", () => {
+    // Bracketed paste toggles and kitty keyboard protocol responses.
+    expect(sanitizeInput("\x1b[?2004hfixed\x1b[?2004l")).toBe("fixed")
+    expect(sanitizeInput("\x1b[?0u/")).toBe("/")
+    expect(sanitizeInput("\x1b[?1004h")).toBe("")
+    // OSC sequences (window title, clipboard writes) disappear whole.
+    expect(sanitizeInput("\x1b]0;title\x07ok")).toBe("ok")
+    expect(sanitizeInput("\x1b]52;c;base64\x1b\\x")).toBe("x")
+    // A bare ESC and its next byte (an unhandled Alt chord) never land as text.
+    expect(sanitizeInput("a\x1bb")).toBe("a")
+    expect(sanitizeInput("a\x1b")).toBe("a")
+  })
+})
 
 describe("insertText", () => {
   test("inserts at the cursor and advances past it", () => {

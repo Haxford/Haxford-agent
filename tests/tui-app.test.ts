@@ -350,6 +350,20 @@ describe("SlashAutocomplete popup", () => {
     expect(frame).not.toContain("▸")
   })
 
+  test("with a typed prefix the command text stays whole (emphasis is colour only)", () => {
+    const matches = COMMANDS.filter((c) => c.command === "/model")
+    for (const typed of ["/mo", "/MODE", undefined]) {
+      const inst = renderFixed(
+        React.createElement(SlashAutocomplete, { matches, cursor: 0, typed }),
+      )
+      const frame = inst.lastFrame() ?? ""
+      // The split render (typed head + tail) never drops or duplicates text.
+      expect(frame).toContain("/model")
+      expect(frame).toContain("switch the active model")
+      inst.unmount()
+    }
+  })
+
   test("lists matching commands with descriptions, marks the selected row", () => {
     const matches = COMMANDS.filter((c) => c.command.startsWith("/m")) // /model, /mode
     const inst = renderFixed(React.createElement(SlashAutocomplete, { matches, cursor: 0 }))
@@ -518,6 +532,8 @@ describe("ModelPicker two-level render", () => {
     // Title and a connected provider.
     expect(frame).toContain("switch model")
     expect(frame).toContain("anthropic")
+    // The active model's provider is marked with the level-2 gutter dot.
+    expect(frame).toContain("●")
     // A model count hint.
     expect(frame).toContain("2 models")
     // Unconnected catalog providers are present too.
@@ -527,6 +543,29 @@ describe("ModelPicker two-level render", () => {
     expect(frame).toContain("+ connect a provider")
     // Two-level nav hint in the footer.
     expect(frame).toContain("esc back")
+    inst.unmount()
+  })
+
+  test("enter on an unconnected connectable provider opens its connect flow", async () => {
+    const connect: string[] = []
+    const inst = renderFixed(
+      React.createElement(ModelPicker, {
+        models,
+        current: "anthropic/claude-sonnet-5",
+        onSelect: () => {},
+        onCancel: () => {},
+        providerCatalog: catalog,
+        onProviderConnect: (p) => connect.push(p),
+      }),
+    )
+    await flush()
+    // Level-1 order: connected providers first, then unconnected
+    // alphabetically (moonshot, ollama, openai), so one down lands on moonshot.
+    inst.stdin.write("\x1b[B")
+    await flush()
+    inst.stdin.write("\r")
+    await flush()
+    expect(connect).toEqual(["moonshot"])
     inst.unmount()
   })
 

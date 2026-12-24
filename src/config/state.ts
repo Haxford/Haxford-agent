@@ -11,7 +11,9 @@ import path from "node:path"
  *   1. CLI `-m <spec>` (highest — per-run override)
  *   2. Project state (`loadProjectModel`, this file)
  *   3. Global config `model` field
- *   4. `DEFAULT_MODEL_SPEC` (built-in)
+ *   4. `HAXFORD_MODEL` environment variable
+ * There is no built-in default: with none of these, no model is active until
+ * one is chosen (the TUI opens its picker; the choice lands back here).
  * The host resolves this; these primitives only read and write the file.
  */
 const STATE_FILE = ".haxford/state.json"

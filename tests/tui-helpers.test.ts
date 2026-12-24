@@ -314,6 +314,18 @@ describe("Slash autocomplete: matchCommands", () => {
   test("no match -> []", () => {
     expect(matchCommands("/zzz")).toEqual([])
   })
+
+  test("fuzzy subsequence fallback finds commands when no prefix matches", () => {
+    expect(matchCommands("/hlp").map((r) => r.command)).toEqual(["/help"])
+    const fuzzy = matchCommands("/mde").map((r) => r.command)
+    expect(fuzzy).toContain("/model")
+    expect(fuzzy).toContain("/mode")
+  })
+
+  test("prefix hits keep their order and short-circuit the fuzzy pass", () => {
+    // "/m" prefix-matches; fuzzy extras must not leak in.
+    expect(matchCommands("/m").map((r) => r.command)).toEqual(["/model", "/mode"])
+  })
 })
 
 describe("Slash autocomplete: takesArg / NO_ARG_COMMANDS", () => {

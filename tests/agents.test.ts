@@ -215,13 +215,15 @@ describe("precedence", () => {
     expect(pickMode("build", true, agent)).toBe("build")
   })
 
-  test("model chain: cli beats agent beats project/config/fallback", () => {
+  test("model chain: cli beats agent beats project/config/env, else no model", () => {
     const agent = { model: "anthropic/agent-model" } as unknown as NamedAgent
-    expect(pickModel(undefined, "p/c", "proj/m", "cfg/m", "fb/d")).toBe("p/c")
-    expect(pickModel(agent, undefined, "proj/m", "cfg/m", "fb/d")).toBe("anthropic/agent-model")
-    expect(pickModel(undefined, undefined, "proj/m", "cfg/m", "fb/d")).toBe("proj/m")
-    expect(pickModel(undefined, undefined, undefined, "cfg/m", "fb/d")).toBe("cfg/m")
-    expect(pickModel(undefined, undefined, undefined, undefined, "fb/d")).toBe("fb/d")
+    expect(pickModel(undefined, "p/c", "proj/m", "cfg/m", "env/m")).toBe("p/c")
+    expect(pickModel(agent, undefined, "proj/m", "cfg/m", "env/m")).toBe("anthropic/agent-model")
+    expect(pickModel(undefined, undefined, "proj/m", "cfg/m", "env/m")).toBe("proj/m")
+    expect(pickModel(undefined, undefined, undefined, "cfg/m", "env/m")).toBe("cfg/m")
+    expect(pickModel(undefined, undefined, undefined, undefined, "env/m")).toBe("env/m")
+    // No built-in default: nothing configured means no model.
+    expect(pickModel(undefined, undefined, undefined, undefined, undefined)).toBeUndefined()
   })
 
   test("the tool allowlist filters the live list, order preserved", () => {
@@ -345,7 +347,7 @@ describe("named agent in the loop", () => {
           cwd: project,
           userText: "review this",
           history: [],
-          model: pickModel(agent, undefined, undefined, undefined, "anthropic/claude-x"),
+          model: "anthropic/claude-x",
           tools: filterToolsByAllowlist(allTools(), agent),
           config: {
             maxTurns: 4,
