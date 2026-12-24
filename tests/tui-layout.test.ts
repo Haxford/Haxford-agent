@@ -243,12 +243,12 @@ describe("synchronized output", () => {
 
   test("off for TERM=dumb and for the opt-out", () => {
     expect(synchronizedOutputEnabled({ TERM: "dumb" }, tty)).toBe(false)
-    expect(synchronizedOutputEnabled({ HAXFORD_NO_SYNC: "1" }, tty)).toBe(false)
+    expect(synchronizedOutputEnabled({ HAXO_NO_SYNC: "1" }, tty)).toBe(false)
   })
 
   test("an empty or zero opt-out does not count as set", () => {
-    expect(synchronizedOutputEnabled({ HAXFORD_NO_SYNC: "" }, tty)).toBe(true)
-    expect(synchronizedOutputEnabled({ HAXFORD_NO_SYNC: "0" }, tty)).toBe(true)
+    expect(synchronizedOutputEnabled({ HAXO_NO_SYNC: "" }, tty)).toBe(true)
+    expect(synchronizedOutputEnabled({ HAXO_NO_SYNC: "0" }, tty)).toBe(true)
   })
 
   test("a frame is bracketed by exactly one begin and one end", () => {

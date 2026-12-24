@@ -9,7 +9,7 @@ export interface PermissionRules {
   [tool: string]: PermissionAction | Record<string, PermissionAction>
 }
 
-export interface HaxfordConfig {
+export interface HaxoConfig {
   /** "provider/model", e.g. "anthropic/claude-sonnet-4-20250514". */
   model?: string
   providers?: Record<

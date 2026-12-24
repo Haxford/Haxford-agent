@@ -7,7 +7,7 @@
  * captured output — which then enters the model's context and is persisted
  * to the session JSONL. Two layers prevent that:
  *
- * 1. `filteredEnv()` strips haxford's own provider-credential env vars
+ * 1. `filteredEnv()` strips haxo's own provider-credential env vars
  *    from the child process environment. Legitimate tooling that needs
  *    its own tokens (NPM_TOKEN, GH_TOKEN, …) is unaffected.
  * 2. `redactSecrets()` replaces known key patterns and any resolved key
@@ -18,12 +18,12 @@
 import { readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import type { HaxfordConfig } from "../types/config.ts"
+import type { HaxoConfig } from "../types/config.ts"
 
 const REDACTED = "[REDACTED]"
 
 /**
- * Haxford's own provider-credential env vars. These are stripped from
+ * Haxo's own provider-credential env vars. These are stripped from
  * child-process environments because the model never needs them for
  * legitimate work, and leaving them exposed makes `env | grep KEY` an
  * instant key-exfiltration primitive.
@@ -53,7 +53,7 @@ const KEY_PATTERNS: readonly RegExp[] = [
 ]
 
 /** Collect resolved key values from env + config so they can be redacted too. */
-export function collectSecretValues(config?: HaxfordConfig): string[] {
+export function collectSecretValues(config?: HaxoConfig): string[] {
   const secrets: string[] = []
 
   for (const name of CREDENTIAL_ENV_VARS) {
@@ -156,9 +156,9 @@ export function redactSecrets(
 }
 
 /**
- * Return a copy of `process.env` with haxford's provider-credential vars
+ * Return a copy of `process.env` with haxo's provider-credential vars
  * removed. Used as the `env` option for `Bun.spawn` so child processes
- * cannot read or exfiltrate the keys haxford uses to call providers.
+ * cannot read or exfiltrate the keys haxo uses to call providers.
  *
  * Non-credential env (PATH, HOME, user-set tokens, …) is passed through
  * unchanged so legitimate tooling continues to work.

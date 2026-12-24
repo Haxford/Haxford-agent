@@ -1,5 +1,5 @@
 dist/
-haxford
-.haxford/settings.local.json
+haxo
+.haxo/settings.local.json
 *.log
 node_modules/

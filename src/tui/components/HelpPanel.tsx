@@ -1,39 +1,41 @@
-import { Box, Text } from "ink"
+import { Box, Text, useStdout } from "ink"
 import React from "react"
 
+import { useTerminalSize } from "../hooks.ts"
 import { theme } from "../theme.ts"
 
 /** A command row for the help table. */
 export interface CommandRow {
   command: string
   description: string
+  opensMenu?: boolean
 }
 
 /** The canonical command table (exported so app.tsx and tests share it). */
 export const COMMANDS: CommandRow[] = [
-  { command: "/help", description: "show this help" },
-  { command: "/model", description: "switch the active model" },
-  { command: "/connect", description: "connect or re-key a provider" },
-  { command: "/sessions", description: "resume a previous session" },
+  { command: "/help", opensMenu: true, description: "show this help" },
+  { command: "/model", opensMenu: true, description: "switch the active model" },
+  { command: "/connect", opensMenu: true, description: "connect or re-key a provider" },
+  { command: "/sessions", opensMenu: true, description: "resume a previous session" },
   { command: "/compact", description: "compact the conversation now" },
   { command: "/reload", description: "rescan skills, extensions and themes" },
-  { command: "/skills", description: "list loaded skills and where they came from" },
-  { command: "/agents", description: "list named agents you can run with --agent" },
+  { command: "/skills", opensMenu: true, description: "list loaded skills and where they came from" },
+  { command: "/agents", opensMenu: true, description: "list named agents you can run with --agent" },
   { command: "/init", description: "analyze codebase and create/improve AGENTS.md" },
   { command: "/mode", description: "switch permission mode (build | auto | plan)" },
   { command: "/clear", description: "start a fresh session" },
-  { command: "/exit", description: "quit haxford" },
+  { command: "/exit", description: "quit haxo" },
 ]
 
 /** Keybinding rows. */
 export const KEYBINDINGS: CommandRow[] = [
-  { command: "enter", description: "send the prompt or run a slash command" },
-  { command: "esc", description: "abort the running turn; close a dialog or overlay" },
-  { command: "tab", description: "cycle permission mode when the composer is empty" },
-  { command: "↑ / ↓", description: "navigate prompt history or a picker list" },
-  { command: "a / l / d", description: "allow once / always (session) / deny a permission request" },
-  { command: "ctrl+o", description: "expand or collapse tool output across the transcript" },
-  { command: "ctrl+c", description: "interrupt the run; twice in a row when idle to quit" },
+  { command: "enter", description: "send · alt+enter for a new line" },
+  { command: "esc", description: "back or close · otherwise interrupt" },
+  { command: "tab", description: "complete a command · cycle mode when idle" },
+  { command: "↑ / ↓", description: "prompt history or menu selection" },
+  { command: "a / l / d", description: "allow once / allow this session / deny" },
+  { command: "ctrl+o", description: "expand or collapse tool output" },
+  { command: "ctrl+c", description: "interrupt · twice when idle to quit" },
 ]
 
 /** Flatten rows into the legacy single-string HELP_TEXT for back-compat. */
@@ -65,19 +67,18 @@ function Table({ title, rows }: { title: string; rows: CommandRow[] }): React.Re
   )
 }
 
-/**
- * Transient help listing. Rendered as plain indented content, not a modal
- * card — it is information in the flow, and a box around it made the TUI read
- * as a form.
- */
 export function HelpPanel(): React.ReactElement {
+  const { stdout } = useStdout()
+  const { rows } = useTerminalSize(stdout)
+  // Reserve the header, composer, footer and spacing before expanding descriptions.
+  const compact = rows < COMMANDS.length + KEYBINDINGS.length + 11
   return (
     <Box flexDirection="column" paddingLeft={2}>
-      <Table title="commands" rows={COMMANDS} />
-      {/* No blank row between tables: each bold, coloured title is already a
-          clear section break, and an overlay's own footprint should stay as
-          small as the content actually needs — see app.tsx's chrome-stack
-          comment on why an overlay's height matters to the frame around it. */}
+      {compact ? (
+        <Text color={theme.accent}>{COMMANDS.map((r) => r.command).join("  ")}</Text>
+      ) : (
+        <Table title="commands" rows={COMMANDS} />
+      )}
       <Table title="keys" rows={KEYBINDINGS} />
     </Box>
   )

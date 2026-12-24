@@ -34,11 +34,25 @@ function maskKey(key: string): string {
 /** Which form field is active. */
 type Field = "key" | "baseURL"
 
+/**
+ * Providers that authenticate by being local: the daemon is the credential,
+ * so the key field may stay empty (the wire still needs a placeholder token,
+ * which the provider layer supplies).
+ */
+const KEYLESS = new Set(["ollama", "llamacpp"])
+
 export interface ConnectDialogProps {
   /** Known providers with their current connection status. */
   providerCatalog: ProviderCatalogEntry[]
   /** Called when the key is accepted (after verification, when configured). */
   onConnect: (provider: string, apiKey: string, baseURL?: string) => void
+  /**
+   * Open straight into this provider's key form, skipping the chooser — used
+   * when the user arrived from a specific dead end (an unavailable model, an
+   * unconnected provider row). Must name a known provider; unknown values
+   * fall back to the chooser.
+   */
+  initialProvider?: string
   /** Esc at the provider chooser, or the form's cancel, closes the dialog. */
   onCancel: () => void
   /**
@@ -68,9 +82,15 @@ export function ConnectDialog({
   onConnect,
   onCancel,
   verifyProviderKey,
+  initialProvider,
 }: ConnectDialogProps): React.ReactElement {
-  const [stage, setStage] = useState<"provider" | "form">("provider")
-  const [provider, setProvider] = useState<string>("")
+  const known = providerCatalog.some((p) => p.name === initialProvider)
+  const [stage, setStage] = useState<"provider" | "form">(
+    initialProvider !== undefined && known ? "form" : "provider",
+  )
+  const [provider, setProvider] = useState<string>(
+    initialProvider !== undefined && known ? initialProvider : "",
+  )
   const [apiKey, setApiKey] = useState<string>("")
   const [baseURL, setBaseURL] = useState<string>("")
   const [field, setField] = useState<Field>("key")
@@ -102,7 +122,9 @@ export function ConnectDialog({
 
   /** Accept the form: verify (if configured) then onConnect, or save directly. */
   const accept = useCallback(() => {
-    if (apiKey.trim().length === 0) return
+    // A keyless local daemon connects with an empty key field; anything else
+    // must carry a key before verification is worth a request.
+    if (apiKey.trim().length === 0 && !KEYLESS.has(provider)) return
     const url = baseURL.trim().length > 0 ? baseURL.trim() : undefined
     const key = apiKey.trim()
 
@@ -167,6 +189,14 @@ export function ConnectDialog({
     // --- form stage ---
     if (key.tab) {
       setField((f) => (f === "key" ? "baseURL" : "key"))
+      return
+    }
+    // After a failed verification, `s` saves without checking — the same
+    // escape hatch opencode's auth flow gives: an offline daemon or a
+    // rate-limited endpoint must not block configuration. The hint only
+    // appears once the error is on screen, so a good key never sees it.
+    if (input === "s" && error !== undefined && (apiKey.trim().length > 0 || KEYLESS.has(provider))) {
+      onConnect(provider, apiKey.trim(), baseURL.trim().length > 0 ? baseURL.trim() : undefined)
       return
     }
     if (key.return) {
@@ -275,7 +305,11 @@ export function ConnectDialog({
           <Text color={theme.error}>{`✗ ${error}`}</Text>
         </Box>
       ) : null}
-      <Text dimColor>{"tab next field · enter save · esc back"}</Text>
+      <Text dimColor>
+        {error !== undefined
+          ? "enter retry · s save anyway · esc back"
+          : "tab next field · enter save · esc back"}
+      </Text>
     </Box>
   )
 }

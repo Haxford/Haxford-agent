@@ -159,25 +159,25 @@ async function runWithMode(mode: "build" | "auto" | "plan" | undefined, target: 
 
 describe("subagent permission inheritance", () => {
   test("a build-mode parent's subagent cannot write behind the user's back", async () => {
-    const target = `/tmp/haxford-subagent-${crypto.randomUUID()}.txt`
+    const target = `/tmp/haxo-subagent-${crypto.randomUUID()}.txt`
     await runWithMode("build", target)
     expect(await Bun.file(target).exists()).toBe(false)
   })
 
   test("defaults to the strict posture when the host passes no mode", async () => {
-    const target = `/tmp/haxford-subagent-${crypto.randomUUID()}.txt`
+    const target = `/tmp/haxo-subagent-${crypto.randomUUID()}.txt`
     await runWithMode(undefined, target)
     expect(await Bun.file(target).exists()).toBe(false)
   })
 
   test("a plan-mode parent's subagent cannot write either", async () => {
-    const target = `/tmp/haxford-subagent-${crypto.randomUUID()}.txt`
+    const target = `/tmp/haxo-subagent-${crypto.randomUUID()}.txt`
     await runWithMode("plan", target)
     expect(await Bun.file(target).exists()).toBe(false)
   })
 
   test("an auto-mode parent's subagent still can — that is what auto means", async () => {
-    const target = `/tmp/haxford-subagent-${crypto.randomUUID()}.txt`
+    const target = `/tmp/haxo-subagent-${crypto.randomUUID()}.txt`
     try {
       await runWithMode("auto", target)
       expect(await Bun.file(target).exists()).toBe(true)

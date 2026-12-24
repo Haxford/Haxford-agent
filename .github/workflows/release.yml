@@ -32,12 +32,12 @@ jobs:
           mkdir -p dist
           build() {
             echo "::group::$1"
-            bun build --compile --minify --target="bun-$2" --outfile dist/haxford ./src/index.ts
+            bun build --compile --minify --target="bun-$2" --outfile dist/haxo ./src/index.ts
             # A single-file tarball: ~96 MB of binary compresses to ~36 MB, and
             # tar+gzip is the one archive pair present on stock macOS and every
             # Linux base image alike.
-            tar -czf "dist/haxford-$1.tar.gz" -C dist haxford
-            rm dist/haxford
+            tar -czf "dist/haxo-$1.tar.gz" -C dist haxo
+            rm dist/haxo
             echo "::endgroup::"
           }
           # `-baseline` variants target x86-64 CPUs without AVX2. Without them
@@ -57,8 +57,8 @@ jobs:
       - name: smoke test the native artifact
         run: |
           set -euo pipefail
-          tar -xzf dist/haxford-linux-x64.tar.gz -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/haxford" --help | grep -q "terminal AI agent harness"
+          tar -xzf dist/haxo-linux-x64.tar.gz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/haxo" --help | grep -q "terminal AI agent harness"
 
       - name: checksums
         run: cd dist && sha256sum *.tar.gz > checksums.txt && cat checksums.txt

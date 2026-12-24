@@ -2,7 +2,7 @@
  * The single source of truth for TUI colour.
  *
  * Every value is one of Ink's *named* ANSI colours, which map to the terminal's
- * own 16-colour palette (SGR 30-37 / 90-97). That is deliberate: haxford
+ * own 16-colour palette (SGR 30-37 / 90-97). That is deliberate: haxo
  * borrows whatever palette the user already configured instead of asserting a
  * hardcoded one, so it looks correct in any terminal — light, dark, or a
  * custom scheme — without shipping a colour scheme of its own.

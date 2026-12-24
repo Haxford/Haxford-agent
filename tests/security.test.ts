@@ -12,7 +12,7 @@ import {
   validateBaseURL,
   fetchOpenRouterCatalog,
 } from "../src/providers/index.ts"
-import type { HaxfordConfig } from "../src/types/config.ts"
+import type { HaxoConfig } from "../src/types/config.ts"
 import type { ToolContext } from "../src/types/tool.ts"
 
 /* -------------------------------------------------------------------------- */
@@ -30,7 +30,7 @@ function ctx(cwd = process.cwd()): ToolContext {
 }
 
 async function tmpdir(): Promise<string> {
-  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-sec-${crypto.randomUUID()}`
+  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-sec-${crypto.randomUUID()}`
   await Bun.write(`${dir}/.keep`, "")
   return dir
 }
@@ -106,7 +106,7 @@ describe("redactSecrets", () => {
 /* -------------------------------------------------------------------------- */
 
 describe("filteredEnv", () => {
-  test("strips haxford provider credential vars", () => {
+  test("strips haxo provider credential vars", () => {
     const env = filteredEnv()
     for (const key of CREDENTIAL_ENV_VARS) {
       expect(env[key]).toBeUndefined()
@@ -132,7 +132,7 @@ describe("filteredEnv", () => {
 
 describe("collectSecretValues", () => {
   test("gathers keys from config providers", () => {
-    const config: HaxfordConfig = {
+    const config: HaxoConfig = {
       providers: {
         anthropic: { apiKey: "sk-test-key-from-config-12345678" },
       },
@@ -194,7 +194,7 @@ describe("loadConfig security warnings", () => {
   test("warns when project config contains an apiKey", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      `${dir}/haxford.json`,
+      `${dir}/haxo.json`,
       JSON.stringify({ providers: { anthropic: { apiKey: "sk-test-key-abcdef" } } }),
     )
     const { warnings } = await loadConfig(dir)
@@ -212,7 +212,7 @@ describe("loadConfig security warnings", () => {
     // project-key warning.
     const dir = await tmpdir()
     await Bun.write(
-      `${dir}/haxford.json`,
+      `${dir}/haxo.json`,
       JSON.stringify({ model: "anthropic/claude-sonnet-5" }),
     )
     const { warnings } = await loadConfig(dir)
@@ -222,13 +222,13 @@ describe("loadConfig security warnings", () => {
   test("warns when global config file with a key is world-readable", async () => {
     const oldXdg = process.env["XDG_CONFIG_HOME"]
     const fakeHome = await tmpdir()
-    const configDir = `${fakeHome}/haxford`
+    const configDir = `${fakeHome}/haxo`
     await Bun.write(
-      `${configDir}/haxford.json`,
+      `${configDir}/haxo.json`,
       JSON.stringify({ providers: { anthropic: { apiKey: "sk-world-readable-key-abcdef" } } }),
     )
     const { chmod } = await import("node:fs/promises")
-    await chmod(`${configDir}/haxford.json`, 0o644)
+    await chmod(`${configDir}/haxo.json`, 0o644)
 
     process.env["XDG_CONFIG_HOME"] = fakeHome
     const { warnings } = await loadConfig(await tmpdir())
@@ -241,13 +241,13 @@ describe("loadConfig security warnings", () => {
   test("does not warn when global config file with a key is 600", async () => {
     const oldXdg = process.env["XDG_CONFIG_HOME"]
     const fakeHome = await tmpdir()
-    const configDir = `${fakeHome}/haxford`
+    const configDir = `${fakeHome}/haxo`
     await Bun.write(
-      `${configDir}/haxford.json`,
+      `${configDir}/haxo.json`,
       JSON.stringify({ providers: { anthropic: { apiKey: "sk-private-key-abcdef" } } }),
     )
     const { chmod } = await import("node:fs/promises")
-    await chmod(`${configDir}/haxford.json`, 0o600)
+    await chmod(`${configDir}/haxo.json`, 0o600)
 
     process.env["XDG_CONFIG_HOME"] = fakeHome
     const { warnings } = await loadConfig(await tmpdir())
@@ -259,7 +259,7 @@ describe("loadConfig security warnings", () => {
   test("warns on unknown provider without baseURL", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      `${dir}/haxford.json`,
+      `${dir}/haxo.json`,
       JSON.stringify({
         providers: {
           "my-unknown-provider": { apiKey: "some-key", models: ["model-1"] },
@@ -276,7 +276,7 @@ describe("loadConfig security warnings", () => {
   test("does not warn on unknown provider WITH baseURL", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      `${dir}/haxford.json`,
+      `${dir}/haxo.json`,
       JSON.stringify({
         providers: {
           "my-proxy": {

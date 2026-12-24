@@ -32,8 +32,8 @@ export interface ComposerProps {
    * "build" so standalone renders (unit tests) need not supply it.
    */
   mode?: ThemeMode
-  /** Called when the user submits a non-empty line. */
-  onSubmit: (value: string) => void
+  /** Return false to keep the draft out of history and ready for editing. */
+  onSubmit: (value: string) => boolean | void
   /**
    * Ref receiving an imperative { set } handle. State here is fully
    * controlled by this component, so `set` just replaces it directly.
@@ -50,7 +50,7 @@ export interface ComposerProps {
   /** Called on up/down while popupActive (the app moves the popup cursor). */
   onPopupNavigate?: (direction: "up" | "down") => void
   /** Called when the user accepts the autocomplete suggestion (tab or enter on popup). */
-  onPopupAccept?: () => void
+  onPopupAccept?: (key: "tab" | "enter") => void
   /** Called when the user dismisses the autocomplete popup (esc). */
   onPopupDismiss?: () => void
   /**
@@ -156,11 +156,10 @@ export function Composer({
 
   const commit = useCallback(() => {
     const trimmed = trimForSubmit(editorRef.current.value)
-    if (trimmed.length === 0) return
+    if (trimmed.length === 0 || onSubmit(trimmed) === false) return
     setHistory([...historyRef.current, trimmed])
     setHistoryIndex(-1)
     reseed("")
-    onSubmit(trimmed)
   }, [onSubmit, reseed, setHistory, setHistoryIndex])
 
   useInput((input, key) => {
@@ -174,10 +173,10 @@ export function Composer({
       // the last match closes the popup in the app (matches empty).
       if (key.upArrow) { onPopupNavigate?.("up"); return }
       if (key.downArrow) { onPopupNavigate?.("down"); return }
-      if (key.tab) { onPopupAccept?.(); return }
+      if (key.tab) { onPopupAccept?.("tab"); return }
       if (key.escape) { onPopupDismiss?.(); return }
       // Enter while popup is active accepts the suggestion rather than submitting.
-      if (key.return) { onPopupAccept?.(); return }
+      if (key.return) { onPopupAccept?.("enter"); return }
     }
 
     const current = editorRef.current
@@ -327,7 +326,12 @@ export function Composer({
           )}
         </Box>
       </Box>
-      <Rule />
+      <Box flexDirection="row">
+        <Box flexGrow={1} flexDirection="column">
+          <Rule />
+        </Box>
+        <Text bold color={glyph}>{" "}{mode}</Text>
+      </Box>
     </Box>
   )
 }

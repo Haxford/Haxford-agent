@@ -1,7 +1,7 @@
 /**
  * Themes: a colour-token map on disk, validated against the TUI's own token set.
  *
- * `~/.haxford/themes/<name>.json`. This module is data-only — it produces a
+ * `~/.haxo/themes/<name>.json`. This module is data-only — it produces a
  * fully-populated `Theme` object and never renders anything. The token names
  * and the fallback values are imported from `src/tui/theme.ts` rather than
  * restated here, so a token renamed in the UI breaks the typecheck instead of
@@ -18,7 +18,7 @@ import { themesDir } from "./paths.ts"
 export const DEFAULT_THEME_NAME = "default"
 
 /** Env var selecting the active theme; beats the config field. */
-export const THEME_ENV = "HAXFORD_THEME"
+export const THEME_ENV = "HAXO_THEME"
 
 /** Every token a theme file may set. Derived from the UI's own `Theme`. */
 export const THEME_TOKENS: readonly string[] = Object.freeze(Object.keys(dark))
@@ -33,12 +33,12 @@ export interface LoadedTheme {
 }
 
 /**
- * Which theme is active: `HAXFORD_THEME` first, then the config field, then
+ * Which theme is active: `HAXO_THEME` first, then the config field, then
  * the built-in. The env var wins so a user can try a theme for one run
  * without editing config.
  */
 export function activeThemeName(configured?: string): string {
-  const env = process.env[THEME_ENV]?.trim()
+  const env = process.env[THEME_ENV]?.trim() ?? process.env["HAXFORD_THEME"]?.trim()
   if (env !== undefined && env.length > 0) return env
   const fromConfig = configured?.trim()
   if (fromConfig !== undefined && fromConfig.length > 0) return fromConfig
@@ -49,7 +49,7 @@ export function activeThemeName(configured?: string): string {
  * Overlay a raw token map onto the defaults.
  *
  * Two failure modes, both non-fatal by design: a token the UI does not know
- * is reported and dropped (so a theme written for a newer haxford still
+ * is reported and dropped (so a theme written for a newer haxo still
  * mostly works), and a token whose value is not a string is reported and left
  * at its default (so one typo does not blank out a colour). An *absent* token
  * is not a warning — partial themes that override only an accent are the

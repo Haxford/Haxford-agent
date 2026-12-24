@@ -1,16 +1,17 @@
 {
-  "name": "haxford",
-  "version": "0.5.0",
+  "name": "haxo",
+  "version": "0.1.0",
   "description": "A terminal AI agent harness with TUI",
   "type": "module",
   "bin": {
-    "haxford": "./src/index.ts"
+    "haxo": "./src/index.ts"
   },
   "scripts": {
     "dev": "bun run src/index.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "compile": "bun build --compile --minify --outfile haxford ./src/index.ts"
+    "compile": "bun build --compile --minify --outfile haxo ./src/index.ts",
+    "build": "bun run compile && mkdir -p \"$HOME/.local/bin\" && ln -sf \"$PWD/haxo\" \"$HOME/.local/bin/haxo\" && echo \"linked: ~/.local/bin/haxo -> $PWD/haxo\""
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.0",

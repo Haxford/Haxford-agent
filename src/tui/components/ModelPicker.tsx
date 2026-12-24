@@ -1,11 +1,9 @@
 import { Box, Text, useInput, useStdout } from "ink"
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useMemo, useState } from "react"
 
 import { formatCtx } from "../format.ts"
+import { useTerminalSize } from "../hooks.ts"
 import { railProps, theme } from "../theme.ts"
-
-/** Default rows per page when terminal height is unknown. */
-const DEFAULT_PAGE_SIZE = 20
 
 /** A single selectable model entry. */
 export interface ModelOption {
@@ -238,6 +236,11 @@ export interface ModelPickerProps {
   /** Optional host catalog of known providers, driving the level-1 connect rows. */
   providerCatalog?: ProviderCatalogEntry[]
   /**
+   * Open straight at this provider's model list (level 2) — the guided first
+   * run lands here right after connecting. Unknown names fall back to level 1.
+   */
+  initialProvider?: string
+  /**
    * Called when the user selects the "+ connect a provider…" row in level 1.
    * The host owns persistence and rerender. Optional so unwired hosts keep the
    * row hidden.
@@ -265,259 +268,124 @@ export function ModelPicker({
   onCancel,
   providerCatalog,
   onProviderConnect,
+  initialProvider,
 }: ModelPickerProps): React.ReactElement {
-  const { stdout } = useStdout()
-  // Reserve room for header + footer + border; never exceed 20.
-  const pageSize = Math.min(DEFAULT_PAGE_SIZE, Math.max(5, (stdout?.rows ?? DEFAULT_PAGE_SIZE) - 6))
-
+  const { columns, rows } = useTerminalSize(useStdout().stdout)
+  const pageSize = Math.min(8, Math.max(1, rows - 12))
   const all = useMemo(() => normalizeModels(models), [models])
-
-  // "level" tracks whether we are on the provider list (1) or a provider's
-  // model list (2). "selectedProvider" names the provider whose models we show.
-  const [level, setLevel] = useState<1 | 2>(1)
-  const [selectedProvider, setSelectedProvider] = useState<string>("")
+  const providers = useMemo(() => groupProviders(all, providerCatalog), [all, providerCatalog])
+  // The guided first run opens the picker straight at the provider that was
+  // just connected, so the flow is provider -> key -> model in one pass.
+  const [provider, setProvider] = useState<string | undefined>(() => {
+    if (initialProvider === undefined || !providerCatalog?.some((p) => p.name === initialProvider))
+      return undefined
+    return initialProvider
+  })
   const [query, setQuery] = useState("")
-  const [page, setPage] = useState(0)
   const [cursor, setCursor] = useState(0)
 
-  // --- Level 1: provider list --------------------------------------------
-  const providerRows = useMemo(
-    () => groupProviders(all, providerCatalog),
-    [all, providerCatalog],
-  )
-  // Filter the provider list live (by name). Connected first regardless.
-  const filteredProviders = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (q.length === 0) return providerRows
-    return providerRows.filter((r) => r.name.toLowerCase().includes(q))
-  }, [providerRows, query])
-  const providerPages = pageCount(filteredProviders.length, pageSize)
-  const safeProviderPage = Math.min(page, providerPages - 1)
-  const pageProviders = useMemo(
-    () => paginate(filteredProviders, safeProviderPage, pageSize),
-    [filteredProviders, safeProviderPage, pageSize],
-  )
-  // The connect row lives at the bottom of the last page only, and only when a
-  // host wired the callback.
-  const showConnectRow = onProviderConnect !== undefined
-  const rowCount = pageProviders.length + (showConnectRow ? 1 : 0)
-  const safeProviderCursor = rowCount === 0 ? 0 : Math.min(cursor, rowCount - 1)
+  const matches = useMemo<Array<ProviderRow | ModelOption | typeof CONNECT_ROW>>(() => {
+    if (provider !== undefined) {
+      return filterModels(all.filter(m => providerOf(m.spec) === provider), query)
+    }
+    const needle = query.trim().toLowerCase()
+    const filtered = providers.filter(row => row.name.toLowerCase().includes(needle))
+    return onProviderConnect && filtered.length ? [...filtered, CONNECT_ROW] : filtered
+  }, [all, providers, provider, query, onProviderConnect])
 
-  // --- Level 2: a provider's models --------------------------------------
-  const providerModels = useMemo(
-    () => (selectedProvider.length > 0
-      ? all.filter((m) => providerOf(m.spec) === selectedProvider)
-      : []),
-    [all, selectedProvider],
-  )
-  const filteredModels = useMemo(
-    () => filterModels(providerModels, query),
-    [providerModels, query],
-  )
-  const modelPages = pageCount(filteredModels.length, pageSize)
-  const safeModelPage = Math.min(page, modelPages - 1)
-  const pageModels = useMemo(
-    () => paginate(filteredModels, safeModelPage, pageSize),
-    [filteredModels, safeModelPage, pageSize],
-  )
-  const safeModelCursor = pageModels.length === 0 ? 0 : Math.min(cursor, pageModels.length - 1)
+  const index = Math.max(0, Math.min(cursor, matches.length - 1))
+  const page = Math.floor(index / pageSize)
+  const pages = pageCount(matches.length, pageSize)
+  const visible = paginate(matches, page, pageSize)
+  const selected = matches[index]
 
-  // Reset cursor + page whenever the level or the visible slice changes scope.
-  useEffect(() => {
-    setCursor(0)
-    setPage(0)
+  function changeLevel(name?: string) {
+    setProvider(name)
     setQuery("")
-  }, [level, selectedProvider])
+    setCursor(0)
+  }
 
   useInput((input, key) => {
-    if (key.escape) {
-      if (level === 2) {
-        // Esc goes back one level; the provider list is restored, query cleared.
-        setLevel(1)
-        setSelectedProvider("")
-      } else {
-        onCancel()
-      }
-      return
-    }
-    if (level === 1) {
-      if (key.upArrow) {
-        setCursor((c) => (c <= 0 ? rowCount - 1 : c - 1))
-      } else if (key.downArrow) {
-        setCursor((c) => (c >= rowCount - 1 ? 0 : c + 1))
-      } else if (key.leftArrow || key.pageUp) {
-        setPage((p) => (p <= 0 ? providerPages - 1 : p - 1))
-        setCursor(0)
-      } else if (key.rightArrow || key.pageDown) {
-        setPage((p) => (p >= providerPages - 1 ? 0 : p + 1))
-        setCursor(0)
-      } else if (key.return) {
-        // The connect row is the last index when present.
-        if (showConnectRow && safeProviderCursor === rowCount - 1) {
-          // The host owns the full flow; the picker closes so the dialog can
-          // take over input without fighting the picker for keystrokes.
-          onProviderConnect?.("__connect__")
-          return
-        }
-        const row = pageProviders[safeProviderCursor]
-        if (row === undefined) return
-        if (row.connected) {
-          setSelectedProvider(row.name)
-          setLevel(2)
-        } else if (row.connectable) {
-          // Entering an unconnected provider's model list is a dead end;
-          // route straight into its connect flow instead. The host opens the
-          // dialog; the provider name rides along for context.
-          onProviderConnect?.(row.name)
-        }
-      } else if (input && !key.ctrl && !key.meta && input.length > 0) {
-        // Live filter by substring; reset cursor + page. Accept multi-char
-        // input (paste) by filtering to printable chars and appending the lot.
-        const printable = input.replace(/[^\x20-\x7e]/g, "")
-        if (printable.length > 0) {
-          setQuery((q) => q + printable)
-          setPage(0)
-          setCursor(0)
-        }
-      } else if (key.backspace || key.delete) {
-        setQuery((q) => q.slice(0, -1))
-        setPage(0)
-        setCursor(0)
-      }
-      return
-    }
-
-    // --- level 2: model list ---
-    if (key.upArrow) {
-      setCursor((c) => (c <= 0 ? pageModels.length - 1 : c - 1))
-    } else if (key.downArrow) {
-      setCursor((c) => (c >= pageModels.length - 1 ? 0 : c + 1))
-    } else if (key.leftArrow || key.pageUp) {
-      setPage((p) => (p <= 0 ? modelPages - 1 : p - 1))
-      setCursor(0)
-    } else if (key.rightArrow || key.pageDown) {
-      setPage((p) => (p >= modelPages - 1 ? 0 : p + 1))
-      setCursor(0)
+    if (key.escape || (key.tab && provider !== undefined)) {
+      if (provider !== undefined) changeLevel()
+      else onCancel()
+    } else if (key.upArrow || key.downArrow) {
+      if (matches.length) setCursor((index + (key.upArrow ? -1 : 1) + matches.length) % matches.length)
+    } else if (key.leftArrow || key.pageUp || key.rightArrow || key.pageDown) {
+      const step = key.leftArrow || key.pageUp ? -1 : 1
+      setCursor(((page + step + pages) % pages) * pageSize)
     } else if (key.return) {
-      const sel = pageModels[safeModelCursor]
-      if (sel !== undefined && sel.available) onSelect(sel.spec)
-    } else if (input && !key.ctrl && !key.meta && input.length > 0) {
-      // Accept multi-char input (paste), same as the provider list level.
-      const printable = input.replace(/[^\x20-\x7e]/g, "")
-      if (printable.length > 0) {
-        setQuery((q) => q + printable)
-        setPage(0)
-        setCursor(0)
-      }
+      if (selected === undefined) return
+      if (selected === CONNECT_ROW) onProviderConnect?.("__connect__")
+      else if ("spec" in selected) {
+        if (selected.available) {
+          onSelect(selected.spec)
+        } else {
+          // An unavailable model is not a dead end: Enter routes to its
+          // provider's connect flow, the same path the chooser offers. pi
+          // calls this /login, opencode /connect — selecting what you cannot
+          // yet use must lead to setup, not silence.
+          onProviderConnect?.(selected.spec.slice(0, selected.spec.indexOf("/")))
+        }
+      } else if (selected.connected) changeLevel(selected.name)
+      else if (selected.connectable) onProviderConnect?.(selected.name)
     } else if (key.backspace || key.delete) {
-      setQuery((q) => q.slice(0, -1))
-      setPage(0)
+      setQuery(q => Array.from(q).slice(0, -1).join(""))
+      setCursor(0)
+    } else if (input && !key.ctrl && !key.meta) {
+      setQuery(q => q + input.replace(/\p{Cc}/gu, ""))
       setCursor(0)
     }
   })
 
-  const footer = level === 1
-    ? filteredProviders.length === 0
-      ? `no providers${query ? ` for ${JSON.stringify(query)}` : ""} · type to filter`
-      : `${filteredProviders.length} provider${filteredProviders.length === 1 ? "" : "s"} · page ${safeProviderPage + 1}/${providerPages} · enter select · esc back · type to filter`
-    : filteredModels.length === 0
-      ? `no results${query ? ` for ${JSON.stringify(query)}` : ""} · type to filter`
-      : `${filteredModels.length} result${filteredModels.length === 1 ? "" : "s"} · page ${safeModelPage + 1}/${modelPages} · enter select · esc back · type to filter`
-
   return (
-    <Box flexDirection="column" {...railProps()} paddingLeft={1}>
-      {/* Title left, the way out dim on the right — opencode's dialog header. */}
-      <Box>
-        <Text bold>{level === 1 ? "switch model" : `${selectedProvider} · models`}</Text>
-        <Box flexGrow={1} justifyContent="flex-end">
-          <Text dimColor>{"esc"}</Text>
+    <Box width="100%" flexDirection="column" {...railProps()} paddingLeft={1}>
+      <Box gap={1}>
+        <Box flexGrow={1} flexBasis={0}>
+          <Text bold wrap="truncate-end">{provider === undefined ? "switch model" : `${provider} · models`}</Text>
+        </Box>
+        <Text dimColor>{`${selected ? index + 1 : 0}/${matches.length} · page ${page + 1}/${pages}`}</Text>
+      </Box>
+      <Box gap={1}>
+        <Text color={theme.accent}>search</Text>
+        <Box flexGrow={1} flexBasis={0}>
+          <Text dimColor={!query} wrap="truncate-start">{query || (provider === undefined ? "provider" : "model or ID")}</Text>
         </Box>
       </Box>
-      {level === 1 ? (
-        pageProviders.length === 0 ? (
-          <Text dimColor>{"no providers"}</Text>
-        ) : (
-          <Box flexDirection="column" marginTop={1}>
-            {pageProviders.map((row, i) => {
-              const selected = i === safeProviderCursor
-              // The active model's provider carries the same gutter dot level 2
-              // uses for the active model, so "where am I" reads at both levels.
-              const isCurrent = providerOf(current) === row.name
-              return (
-                <Box key={row.name} flexDirection="row" gap={1}>
-                  <Text color={selected ? theme.accent : theme.muted}>
-                    {selected ? "▸" : " "}
-                  </Text>
-                  <Text color={isCurrent ? theme.accent : undefined}>{isCurrent ? "●" : " "}</Text>
-                  <Text
-                    bold={selected && row.connected}
-                    color={row.connected ? (selected ? theme.accent : undefined) : theme.muted}
-                    dimColor={!row.connected}
-                  >
-                    {row.name}
-                  </Text>
-                  <Text dimColor>
-                    {row.connected ? `${row.modelCount} model${row.modelCount === 1 ? "" : "s"}` : "unconnected"}
-                  </Text>
-                </Box>
-              )
-            })}
-            {showConnectRow ? (
-              <Box flexDirection="row" gap={1}>
-                <Text color={safeProviderCursor === rowCount - 1 ? theme.accent : theme.muted}>
-                  {safeProviderCursor === rowCount - 1 ? "▸" : " "}
-                </Text>
-                <Text bold color={theme.accent}>{CONNECT_ROW}</Text>
-              </Box>
-            ) : null}
+      {!visible.length && <Text dimColor>{provider === undefined ? "no providers" : "no matches"}</Text>}
+      {visible.map(row => {
+        const active = row === selected
+        let label: string
+        let isCurrent = false
+        let enabled = true
+        let meta = ""
+        if (row === CONNECT_ROW) {
+          label = CONNECT_ROW
+        } else if ("spec" in row) {
+          label = displayLabel(row)
+          isCurrent = row.spec === current
+          enabled = row.available
+          meta = row.available ? formatModelMeta(row) : "needs setup"
+          if (meta.length > columns - 25) meta = meta.split(" · ")[0] ?? ""
+        } else {
+          label = row.name
+          isCurrent = row.name === providerOf(current)
+          enabled = row.connected
+          meta = row.connected ? `${row.modelCount} model${row.modelCount === 1 ? "" : "s"}` : "unconnected"
+        }
+        return (
+          <Box key={row === CONNECT_ROW ? row : "spec" in row ? row.spec : row.name} gap={1}>
+            <Text color={theme.accent}>{active ? "▸" : " "}</Text>
+            <Text color={theme.accent}>{isCurrent ? "●" : " "}</Text>
+            <Box flexGrow={1} flexBasis={0}>
+              <Text bold={active} color={active ? theme.accent : enabled ? undefined : theme.muted}
+                wrap="truncate-end">{label.replace(/\s+/g, " ")}</Text>
+            </Box>
+            {meta && <Text dimColor>{meta}</Text>}
           </Box>
         )
-      ) : pageModels.length === 0 ? (
-        <Text dimColor>{"no matches"}</Text>
-      ) : (
-        <Box flexDirection="column" marginTop={1}>
-          {(() => {
-            const groups = groupModels(pageModels)
-            let entryIdx = 0
-            return groups.map((g) => (
-              <Box key={g.provider} flexDirection="column">
-                <Text bold color={theme.accent}>{g.provider}</Text>
-                {g.entries.map((opt) => {
-                  const i = entryIdx++
-                  const selected = i === safeModelCursor
-                  const isCurrent = opt.spec === current
-                  const meta = formatModelMeta(opt)
-                  const label = displayLabel(opt)
-                  return (
-                    <Box key={opt.spec} flexDirection="row" gap={1}>
-                      <Text color={selected ? theme.accent : theme.muted}>
-                        {selected ? "▸" : " "}
-                      </Text>
-                      {/* A gutter dot marks the model already in use — distinct
-                          from the cursor, which marks what you are about to pick. */}
-                      <Text color={isCurrent ? theme.accent : undefined}>{isCurrent ? "●" : " "}</Text>
-                      <Text
-                        bold={selected}
-                        color={opt.available ? (selected ? theme.accent : undefined) : theme.muted}
-                        dimColor={!opt.available}
-                      >
-                        {label}
-                      </Text>
-                      {!opt.available ? <Text dimColor>{"needs setup"}</Text> : null}
-                      {meta.length > 0 ? (
-                        <Box flexGrow={1} justifyContent="flex-end">
-                          <Text dimColor>{meta}</Text>
-                        </Box>
-                      ) : null}
-                    </Box>
-                  )
-                })}
-              </Box>
-            ))
-          })()}
-        </Box>
-      )}
-      <Text dimColor>{footer}</Text>
+      })}
+      <Text dimColor>{"↑↓ move  ←→ page  enter select  "}{provider === undefined ? "esc back to chat" : "tab providers  esc back"}</Text>
     </Box>
   )
 }

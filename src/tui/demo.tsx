@@ -6,14 +6,14 @@ import type { AgentEvent } from "../types/events.ts"
 import type { PermissionRequest } from "../types/tool.ts"
 import type { Message } from "../types/message.ts"
 import type { SessionInfo } from "../types/session.ts"
-import { HaxfordApp, INK_RENDER_OPTIONS } from "./app.tsx"
+import { HaxoApp, INK_RENDER_OPTIONS } from "./app.tsx"
 import { createApprovalBridge, type ApprovalBridge } from "./approval.ts"
 import { createTuiStore, type TuiStore } from "./store.ts"
 
-const MODEL = "mock/haxford-demo"
+const MODEL = "mock/haxo-demo"
 const MODE: "build" | "auto" | "plan" = "build"
 const MODELS: import("./components/ModelPicker.tsx").ModelOption[] = [
-  { spec: "mock/haxford-demo", available: true, label: "haxford demo", contextLength: 200_000, promptPricePerMtok: 0, completionPricePerMtok: 0 },
+  { spec: "mock/haxo-demo", available: true, label: "haxo demo", contextLength: 200_000, promptPricePerMtok: 0, completionPricePerMtok: 0 },
   { spec: "anthropic/claude-sonnet-4-20250514", available: true, label: "Sonnet 4", contextLength: 200_000, promptPricePerMtok: 3, completionPricePerMtok: 15 },
   { spec: "openai/gpt-4o", available: true, contextLength: 128_000, promptPricePerMtok: 2.5, completionPricePerMtok: 10 },
   { spec: "google/gemini-2.0-flash", available: false, label: "Gemini 2.0 Flash", contextLength: 1_000_000, promptPricePerMtok: 0.1, completionPricePerMtok: 0.4 },
@@ -163,7 +163,7 @@ function main(): void {
   let currentMode: "build" | "auto" | "plan" = MODE
 
   // Seed a welcome notice so the new event path is visible immediately.
-  store.dispatch({ type: "notice", message: "haxford demo — type a prompt, /help for commands, /exit to quit" })
+  store.dispatch({ type: "notice", message: "haxo demo — type a prompt, /help for commands, /exit to quit" })
 
   const onPrompt = (text: string): void => {
     // Host owns creating + emitting the user message (app.tsx must NOT).
@@ -218,7 +218,7 @@ function main(): void {
   }
 
   const createApp = (): React.ReactElement =>
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge,
       model: currentModel,

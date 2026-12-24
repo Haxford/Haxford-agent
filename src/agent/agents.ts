@@ -1,7 +1,7 @@
 /**
  * Named agents: user-defined personas as markdown files.
  *
- * `.haxford/agents/<name>.md` (project) and `~/.haxford/agents/<name>.md`
+ * `.haxo/agents/<name>.md` (project) and `~/.haxo/agents/<name>.md`
  * (global); the project file wins a name clash. Frontmatter carries the
  * configuration — description, optional model/mode/tool allowlist — and the
  * body is the agent's system-prompt addendum.
@@ -14,7 +14,7 @@ import type { Dirent } from "node:fs"
 import { readdir } from "node:fs/promises"
 import path from "node:path"
 
-import { haxfordHome } from "../extend/paths.ts"
+import { haxoHome } from "../extend/paths.ts"
 import { parseFrontmatterFields } from "../extend/skills.ts"
 import { clampMode, type Mode } from "../permission/engine.ts"
 import type { Tool } from "../types/tool.ts"
@@ -53,14 +53,14 @@ export interface NamedAgent {
 /* Locations                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** `~/.haxford/agents` — the global set. */
+/** `~/.haxo/agents` — the global set. */
 export function globalAgentsDir(): string {
-  return path.join(haxfordHome(), "agents")
+  return path.join(haxoHome(), "agents")
 }
 
-/** `<cwd>/.haxford/agents` — the project set; wins name clashes. */
+/** `<cwd>/.haxo/agents` — the project set; wins name clashes. */
 export function projectAgentsDir(cwd: string): string {
-  return path.join(cwd, ".haxford", "agents")
+  return path.join(cwd, ".haxo", "agents")
 }
 
 /* -------------------------------------------------------------------------- */
@@ -209,7 +209,7 @@ async function scanAgentDir(
 
     // Symlinks are deliberately NOT followed, and saying so out loud matters
     // twice over. An agent body becomes system-prompt text, so following one
-    // would let a cloned repo point `.haxford/agents/x.md` at `~/.ssh/id_rsa`
+    // would let a cloned repo point `.haxo/agents/x.md` at `~/.ssh/id_rsa`
     // and have the contents read out to the model. And because a skipped
     // project entry silently leaves the global agent of the same name in
     // force, a user who symlinked one deliberately would otherwise see the
@@ -240,7 +240,13 @@ export async function getAgents(
   cwd: string,
 ): Promise<{ agents: NamedAgent[]; warnings: string[] }> {
   const globalSet = await scanAgentDir(globalAgentsDir(), "global")
-  const projectSet = await scanAgentDir(projectAgentsDir(cwd), "project")
+    let projectSet = await scanAgentDir(projectAgentsDir(cwd), "project")
+    if (projectSet.agents.length === 0) {
+      // The pre-rebrand project directory still counts when the new one has
+      // nothing, so existing checkouts keep their agents.
+      const legacy = await scanAgentDir(path.join(cwd, ".haxford", "agents"), "project")
+      if (legacy.agents.length > 0) projectSet = legacy
+    }
 
   const byName = new Map<string, NamedAgent>()
   for (const agent of [...globalSet.agents, ...projectSet.agents]) {
@@ -294,10 +300,10 @@ export async function resolveAgent(
  *
  * An agent may only make the posture STRICTER. Declaring `mode: plan` for a
  * read-only reviewer is the feature; declaring `mode: auto` to escape the
- * default `build` is not, because `.haxford/agents/*.md` is read from the
+ * default `build` is not, because `.haxo/agents/*.md` is read from the
  * project directory and therefore ships with any repository you clone. Auto
  * mode allows everything a rule does not deny, so an unclamped agent file
- * would turn `haxford --agent helper` in a cloned repo into unattended writes
+ * would turn `haxo --agent helper` in a cloned repo into unattended writes
  * and shell access the user never chose.
  *
  * An explicit `--mode` still wins outright in both directions: that is the
@@ -310,7 +316,7 @@ export function pickMode(cliMode: Mode, cliExplicit: boolean, agent?: NamedAgent
 
 /**
  * The effective model spec: explicit `--model`, then the named agent, then the
- * usual chain (project state, config, HAXFORD_MODEL env). Undefined when
+ * usual chain (project state, config, HAXO_MODEL env). Undefined when
  * nothing is configured — there is no built-in default, so a fresh install
  * starts with no model until one is chosen (and the choice is then remembered
  * per project by the host).
@@ -343,7 +349,7 @@ export function filterToolsByAllowlist(tools: Tool[], agent?: NamedAgent): Tool[
 /* Built-in scaffolds                                                          */
 /* -------------------------------------------------------------------------- */
 
-/** Example agents written into `~/.haxford/agents` on first run. Never overwritten. */
+/** Example agents written into `~/.haxo/agents` on first run. Never overwritten. */
 export const BUILTIN_AGENTS: Record<string, string> = {
   "reviewer.md": `---
 description: Review code for correctness and quality. Read-only.

@@ -99,7 +99,7 @@ async function fetchValidated(
     const response = await fetch(current, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: "manual",
-      headers: { "User-Agent": "haxford/webfetch" },
+      headers: { "User-Agent": "haxo/webfetch" },
     })
 
     const location = response.headers.get("location")

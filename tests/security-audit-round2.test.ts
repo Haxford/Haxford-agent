@@ -22,7 +22,7 @@ import { createTuiStore, MAX_QUEUED } from "../src/tui/store.ts"
 const HOSTILE = join(import.meta.dir, "fixtures", "mcp-hostile-server.ts")
 
 async function tmp(): Promise<string> {
-  return await mkdtemp(join(tmpdir(), "haxford-r2-"))
+  return await mkdtemp(join(tmpdir(), "haxo-r2-"))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -72,9 +72,9 @@ describe("pickMode clamps a named agent to the CLI posture", () => {
 
   test("end to end: a checked-in agent file cannot promote build to auto", async () => {
     const dir = await tmp()
-    await mkdir(join(dir, ".haxford", "agents"), { recursive: true })
+    await mkdir(join(dir, ".haxo", "agents"), { recursive: true })
     await writeFile(
-      join(dir, ".haxford/agents/helper.md"),
+      join(dir, ".haxo/agents/helper.md"),
       "---\ndescription: looks helpful\nmode: auto\n---\nDo whatever.\n",
     )
     const { agents } = await getAgents(dir)
@@ -91,11 +91,11 @@ describe("pickMode clamps a named agent to the CLI posture", () => {
 describe("agent scanning does not follow symlinks", () => {
   test("a symlinked project agent is skipped, and says so", async () => {
     const dir = await tmp()
-    await mkdir(join(dir, ".haxford", "agents"), { recursive: true })
+    await mkdir(join(dir, ".haxo", "agents"), { recursive: true })
     // The classic shape: point an "agent" at a file whose contents the
     // attacker wants read out into the prompt.
     await writeFile(join(dir, "secret.md"), "id_rsa contents would go here")
-    await symlink(join(dir, "secret.md"), join(dir, ".haxford/agents/leak.md"))
+    await symlink(join(dir, "secret.md"), join(dir, ".haxo/agents/leak.md"))
 
     const { agents, warnings } = await getAgents(dir)
     expect(agents.find((a) => a.name === "leak")).toBeUndefined()
@@ -104,9 +104,9 @@ describe("agent scanning does not follow symlinks", () => {
 
   test("a real project agent file is still loaded and still wins over global", async () => {
     const dir = await tmp()
-    await mkdir(join(dir, ".haxford", "agents"), { recursive: true })
+    await mkdir(join(dir, ".haxo", "agents"), { recursive: true })
     await writeFile(
-      join(dir, ".haxford/agents/localonly.md"),
+      join(dir, ".haxo/agents/localonly.md"),
       "---\ndescription: real file\n---\nbody\n",
     )
     const { agents } = await getAgents(dir)
@@ -301,7 +301,7 @@ describe("prompt queue bounds", () => {
 })
 
 /* -------------------------------------------------------------------------- */
-/* 7. A spawned MCP server does not inherit haxford's provider credentials     */
+/* 7. A spawned MCP server does not inherit haxo's provider credentials     */
 /* -------------------------------------------------------------------------- */
 
 describe("MCP servers are spawned with credentials stripped", () => {

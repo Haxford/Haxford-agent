@@ -15,14 +15,19 @@ interface Mounted {
   handleRef: React.MutableRefObject<ComposerHandle | undefined>
 }
 
-function mount(overrides: { onPopQueued?: () => string | undefined } = {}): Mounted {
+function mount(
+  overrides: {
+    onPopQueued?: () => string | undefined
+    onSubmit?: (v: string) => boolean | void
+  } = {},
+): Mounted {
   const values: string[] = []
   const submits: string[] = []
   const handleRef: React.MutableRefObject<ComposerHandle | undefined> = { current: undefined }
   const inst = renderFixed(
     React.createElement(Composer, {
       disabled: false,
-      onSubmit: (v: string) => submits.push(v),
+      onSubmit: overrides.onSubmit ?? ((v: string) => { submits.push(v) }),
       onValueChange: (v: string) => values.push(v),
       onPopQueued: overrides.onPopQueued,
       handleRef,
@@ -274,7 +279,7 @@ describe("popup mode keeps the input live", () => {
       React.createElement(Composer, {
         disabled: false,
         popupActive: true,
-        onSubmit: (v: string) => submits.push(v),
+        onSubmit: (v: string) => { submits.push(v) },
         onValueChange: (v: string) => values.push(v),
         onPopupNavigate: (d: "up" | "down") => nav.push(d),
         onPopupAccept: () => { counts.accept++ },
@@ -377,6 +382,58 @@ describe("rendering", () => {
     const frame = inst.lastFrame() ?? ""
     expect(frame).toContain("first")
     expect(frame).toContain("second")
+    inst.unmount()
+  })
+})
+
+/* -------------------------------------------------------------------------- */
+/* rejected submissions                                                        */
+/* -------------------------------------------------------------------------- */
+
+describe("rejected submissions", () => {
+  test("a host rejection restores the draft: editable, unsent, out of history", async () => {
+    let reject = true
+    const { inst, values, submits } = mount({
+      onSubmit: (v) => {
+        if (reject) return false
+        submits.push(v)
+      },
+    })
+    inst.stdin.write("draft text")
+    await flush()
+    inst.stdin.write("\r")
+    await flush()
+    // Rejected: nothing sent, the buffer is back exactly as typed.
+    expect(submits).toEqual([])
+    expect(values.at(-1)).toBe("draft text")
+    expect(inst.lastFrame() ?? "").toContain("draft text")
+    // One later Enter sends it exactly once.
+    reject = false
+    inst.stdin.write("\r")
+    await flush()
+    expect(submits).toEqual(["draft text"])
+    expect(inst.lastFrame() ?? "").not.toContain("draft text")
+    inst.unmount()
+  })
+
+  test("a rejected draft does not stack a duplicate history entry", async () => {
+    let reject = true
+    const { inst, submits } = mount({
+      onSubmit: (v) => {
+        if (reject) return false
+        submits.push(v)
+      },
+    })
+    inst.stdin.write("repeat me")
+    await flush()
+    inst.stdin.write("\r") // rejected
+    await flush()
+    reject = false
+    inst.stdin.write("\r") // accepted
+    await flush()
+    inst.stdin.write("\r") // a third Enter on an empty buffer sends nothing
+    await flush()
+    expect(submits).toEqual(["repeat me"])
     inst.unmount()
   })
 })

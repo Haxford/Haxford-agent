@@ -1,6 +1,6 @@
 /**
- * Standing context autoload: `~/.haxford/init.md`, `AGENTS.md`,
- * `.haxfordcontext`.
+ * Standing context autoload: `~/.haxo/init.md`, `AGENTS.md`,
+ * `.haxocontext`.
  *
  * The three answer different questions — how the user works everywhere, what
  * this repository's contract is, and what is going on in this checkout right
@@ -26,17 +26,17 @@ afterEach(() => {
 })
 
 async function tmp(): Promise<string> {
-  return await mkdtemp(join(tmpdir(), "haxford-ctx-"))
+  return await mkdtemp(join(tmpdir(), "haxo-ctx-"))
 }
 
-/** Point HAXFORD_HOME at an empty dir so a real ~/.haxford/init.md cannot leak in. */
+/** Point HAXO_HOME at an empty dir so a real ~/.haxo/init.md cannot leak in. */
 async function isolatedHome(): Promise<string> {
   const home = await tmp()
   process.env[HOME_ENV] = home
   return home
 }
 
-/** Write ~/.haxford/init.md under the isolated home. */
+/** Write ~/.haxo/init.md under the isolated home. */
 async function writeInit(text: string): Promise<void> {
   const file = initContextPath()
   await mkdir(join(file, ".."), { recursive: true })
@@ -44,7 +44,7 @@ async function writeInit(text: string): Promise<void> {
 }
 
 describe("standing context: each source alone", () => {
-  test("only ~/.haxford/init.md", async () => {
+  test("only ~/.haxo/init.md", async () => {
     await isolatedHome()
     await writeInit(INIT)
     const { projectInstructions } = await loadConfig(await tmp())
@@ -59,10 +59,10 @@ describe("standing context: each source alone", () => {
     expect(projectInstructions).toBe(AGENTS)
   })
 
-  test("only .haxfordcontext", async () => {
+  test("only .haxocontext", async () => {
     await isolatedHome()
     const cwd = await tmp()
-    await writeFile(join(cwd, ".haxfordcontext"), LOCAL)
+    await writeFile(join(cwd, ".haxocontext"), LOCAL)
     const { projectInstructions } = await loadConfig(cwd)
     expect(projectInstructions).toBe(LOCAL)
   })
@@ -74,7 +74,7 @@ describe("standing context: composition", () => {
     await writeInit(INIT)
     const cwd = await tmp()
     await writeFile(join(cwd, "AGENTS.md"), AGENTS)
-    await writeFile(join(cwd, ".haxfordcontext"), LOCAL)
+    await writeFile(join(cwd, ".haxocontext"), LOCAL)
 
     const { projectInstructions } = await loadConfig(cwd)
     expect(projectInstructions).toBe(`${INIT}\n\n${AGENTS}\n\n${LOCAL}`)
@@ -84,7 +84,7 @@ describe("standing context: composition", () => {
     await isolatedHome()
     await writeInit(INIT)
     const cwd = await tmp()
-    await writeFile(join(cwd, ".haxfordcontext"), LOCAL)
+    await writeFile(join(cwd, ".haxocontext"), LOCAL)
 
     const { projectInstructions } = await loadConfig(cwd)
     expect(projectInstructions).toBe(`${INIT}\n\n${LOCAL}`)
@@ -111,7 +111,7 @@ describe("standing context: composition", () => {
     await isolatedHome()
     const cwd = await tmp()
     await writeFile(join(cwd, "AGENTS.md"), "   \n\n  \n")
-    await writeFile(join(cwd, ".haxfordcontext"), LOCAL)
+    await writeFile(join(cwd, ".haxocontext"), LOCAL)
     const { projectInstructions } = await loadConfig(cwd)
     expect(projectInstructions).toBe(LOCAL)
   })
@@ -123,7 +123,7 @@ describe("standing context: an unreadable source never fails the load", () => {
     const cwd = await tmp()
     // A directory named AGENTS.md: exists, but reading it as text cannot work.
     await mkdir(join(cwd, "AGENTS.md"), { recursive: true })
-    await writeFile(join(cwd, ".haxfordcontext"), LOCAL)
+    await writeFile(join(cwd, ".haxocontext"), LOCAL)
 
     const loaded = await loadConfig(cwd)
     expect(loaded.projectInstructions).toBe(LOCAL)
@@ -134,7 +134,7 @@ describe("standing context: an unreadable source never fails the load", () => {
   test("a mode-000 context file is skipped, and the others still load", async () => {
     await isolatedHome()
     const cwd = await tmp()
-    const denied = join(cwd, ".haxfordcontext")
+    const denied = join(cwd, ".haxocontext")
     await writeFile(denied, LOCAL)
     await chmod(denied, 0o000)
     await writeFile(join(cwd, "AGENTS.md"), AGENTS)

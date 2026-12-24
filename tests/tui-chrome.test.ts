@@ -3,7 +3,7 @@ import { render } from "ink-testing-library"
 import React from "react"
 
 import type { AgentEvent } from "../src/types/events.ts"
-import { HaxfordApp, HINT_MS, pricingForSpec } from "../src/tui/app.tsx"
+import { HaxoApp, HINT_MS, pricingForSpec } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { formatCost, sessionCost } from "../src/tui/components/StatusBar.tsx"
 import { type ModelOption } from "../src/tui/components/ModelPicker.tsx"
@@ -32,7 +32,7 @@ function mount(
   const bridge = createApprovalBridge()
   const calls = { exit: 0, abort: 0, mode: [] as ("build" | "auto" | "plan")[] }
   const inst = render(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge,
       model: "mock/demo",

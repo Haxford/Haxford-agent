@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises
 import { chmodSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 
-const REPO = "Haxford/Haxford-agent"
+const REPO = "Haxo/Haxo-agent"
 const API_LATEST = `https://api.github.com/repos/${REPO}/releases/latest`
 
 export interface UpdateCheck {
@@ -131,7 +131,7 @@ export async function checkForUpdate(): Promise<UpdateCheck | { error: string }>
  */
 function installedBinaryPath(): string | null {
   // Under `bun run` execPath is the bun runtime itself; a compiled
-  // standalone IS its own executable, so execPath is the haxford binary.
+  // standalone IS its own executable, so execPath is the haxo binary.
   // (Bun.embeddedFiles is unreliable here - it can be empty in standalones.)
   const exe = basename(process.execPath)
   if (exe === "bun" || exe === "bun-debug" || exe === "bunx") return null
@@ -153,7 +153,7 @@ function assetLabel(url: string): string {
 /** Pick the newest asset matching our platform candidates. */
 function pickAsset(release: Release, candidates: string[]): Asset | null {
   for (const t of candidates) {
-    const hit = release.assets.find((a) => a.name === `haxford-${t}.tar.gz`)
+    const hit = release.assets.find((a) => a.name === `haxo-${t}.tar.gz`)
     if (hit) return hit
   }
   return null
@@ -164,16 +164,16 @@ export async function performUpdate(): Promise<{ ok: boolean; message: string }>
   if (!self) {
     return {
       ok: false,
-      message: "running from source - use `git pull && bun install` instead of haxford update",
+      message: "running from source - use `git pull && bun install` instead of haxo update",
     }
   }
 
   const check = await checkForUpdate()
   if ("error" in check) return { ok: false, message: check.error }
   if (!check.updateAvailable) {
-    return { ok: true, message: `already up to date (haxford ${check.current})` }
+    return { ok: true, message: `already up to date (haxo ${check.current})` }
   }
-  console.log(`updating haxford ${check.current} -> ${check.latest}`)
+  console.log(`updating haxo ${check.current} -> ${check.latest}`)
 
   const release = await fetchJsonRelease()
   if (!release) return { ok: false, message: "could not list release assets" }
@@ -189,7 +189,7 @@ export async function performUpdate(): Promise<{ ok: boolean; message: string }>
     }
   }
 
-  const work = await mkdtemp(join("/tmp", "haxford-update-"))
+  const work = await mkdtemp(join("/tmp", "haxo-update-"))
   try {
     const tgz = join(work, asset.name)
     const err1 = await downloadTo(asset.url, tgz)
@@ -219,15 +219,15 @@ export async function performUpdate(): Promise<{ ok: boolean; message: string }>
     if (extract.exitCode !== 0) {
       return { ok: false, message: "failed to extract release tarball" }
     }
-    const stagedTar = join(work, "haxford")
+    const stagedTar = join(work, "haxo")
     if (!(await Bun.file(stagedTar).exists())) {
-      return { ok: false, message: "tarball missing haxford binary" }
+      return { ok: false, message: "tarball missing haxo binary" }
     }
 
     // Atomic-ish swap: stage beside the target so rename stays on one fs.
     const dir = dirname(self)
     await mkdir(dir, { recursive: true })
-    const stagedFinal = join(dir, `.haxford-update-${Date.now()}`)
+    const stagedFinal = join(dir, `.haxo-update-${Date.now()}`)
     await Bun.write(stagedFinal, Bun.file(stagedTar))
     chmodSync(stagedFinal, 0o755)
     try {
@@ -240,5 +240,5 @@ export async function performUpdate(): Promise<{ ok: boolean; message: string }>
   } finally {
     await rm(work, { recursive: true, force: true })
   }
-  return { ok: true, message: `updated haxford ${check.current} -> ${check.latest}` }
+  return { ok: true, message: `updated haxo ${check.current} -> ${check.latest}` }
 }

@@ -21,11 +21,11 @@ export interface SlashAutocompleteProps {
 export function SlashAutocomplete({ matches, cursor, typed }: SlashAutocompleteProps): React.ReactElement | null {
   if (matches.length === 0) return null
   const safeCursor = Math.min(cursor, matches.length - 1)
-  // Show at most 6 rows to keep the popup compact.
-  const max = 6
-  const start = Math.max(0, safeCursor - Math.floor(max / 2))
-  const end = Math.min(matches.length, start + max)
-  const shown = matches.slice(start, end)
+  const start = Math.floor(safeCursor / 6) * 6
+  const shown = matches.slice(start, start + 6)
+  const enter = matches[safeCursor]?.opensMenu ? "open" : "complete"
+  const footer = `${safeCursor + 1}/${matches.length} · ↑↓ move · tab fill · enter ${enter} · esc close`
+  const q = (typed ?? "").trim().toLowerCase()
   return (
     <Box flexDirection="column" {...railProps()} paddingLeft={1}>
       {shown.map((row, i) => {
@@ -33,7 +33,6 @@ export function SlashAutocomplete({ matches, cursor, typed }: SlashAutocompleteP
         const selected = idx === safeCursor
         // The part of the command the user actually typed is emphasized —
         // the popup's answer to "why is this row here".
-        const q = (typed ?? "").trim().toLowerCase()
         const matched = q.length > 1 && row.command.toLowerCase().startsWith(q)
         const head = matched ? row.command.slice(0, q.length) : ""
         const tail = matched ? row.command.slice(q.length) : row.command
@@ -51,13 +50,11 @@ export function SlashAutocomplete({ matches, cursor, typed }: SlashAutocompleteP
                 </Text>
               ) : null}
             </Box>
-            <Text dimColor>{row.description}</Text>
+            <Text dimColor={!selected} wrap="truncate-end">{row.description}</Text>
           </Box>
         )
       })}
-      {matches.length > shown.length ? (
-        <Text dimColor>{`+${matches.length - shown.length} more — keep typing`}</Text>
-      ) : null}
+      <Text dimColor>{footer}</Text>
     </Box>
   )
 }

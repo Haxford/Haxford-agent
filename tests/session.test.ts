@@ -33,13 +33,13 @@ function msg(
 }
 
 beforeEach(() => {
-  dataDir = mkdtempSync(path.join(tmpdir(), "haxford-test-"))
-  process.env["HAXFORD_DATA_DIR"] = dataDir
-  directory = mkdtempSync(path.join(tmpdir(), "haxford-project-"))
+  dataDir = mkdtempSync(path.join(tmpdir(), "haxo-test-"))
+  process.env["HAXO_DATA_DIR"] = dataDir
+  directory = mkdtempSync(path.join(tmpdir(), "haxo-project-"))
 })
 
 afterEach(() => {
-  delete process.env["HAXFORD_DATA_DIR"]
+  delete process.env["HAXO_DATA_DIR"]
 })
 
 describe("session store", () => {

@@ -77,7 +77,7 @@ describe("isDiffLike: what must NOT count as a diff", () => {
   })
 
   test("the edit tool's own line-oriented summary", () => {
-    // haxford's edit tool reports `  line N: -"old" +"new"`, indented — the
+    // haxo's edit tool reports `  line N: -"old" +"new"`, indented — the
     // markers are mid-line, so nothing here starts with + or -.
     expect(isDiffLike('Replaced 1 occurrence(s) in x.ts.\n  line 4: -"a" +"b"')).toBe(false)
   })

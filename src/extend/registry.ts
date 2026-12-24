@@ -65,7 +65,7 @@ export type MessageHook = (message: Message) => void | Promise<void>
 export type ToolCallHook = (call: ToolCallInfo) => void | Promise<void>
 
 /** The object handed to an extension's default export. */
-export interface HaxfordExtensionAPI {
+export interface HaxoExtensionAPI {
   registerCommand(
     name: string,
     description: string,
@@ -79,7 +79,7 @@ export interface HaxfordExtensionAPI {
 
 /** The signature an extension file's default export must have. */
 export type ExtensionModule = (
-  haxford: HaxfordExtensionAPI,
+  haxo: HaxoExtensionAPI,
 ) => void | Promise<void>
 
 /* -------------------------------------------------------------------------- */
@@ -156,7 +156,7 @@ interface Hook<F> {
 
 export interface ExtensionRegistry {
   /** The API object for one extension file. Registrations are tagged with it. */
-  apiFor(source: string): HaxfordExtensionAPI
+  apiFor(source: string): HaxoExtensionAPI
 
   /** Reserve names extensions may not take. Call before loading. */
   reserve(what: { commands?: Iterable<string>; toolIds?: Iterable<string> }): void
@@ -215,7 +215,7 @@ export function createRegistry(): ExtensionRegistry {
   }
 
   return {
-    apiFor(source: string): HaxfordExtensionAPI {
+    apiFor(source: string): HaxoExtensionAPI {
       return {
         registerCommand(name, description, handler) {
           const id = normalizeCommandName(name)

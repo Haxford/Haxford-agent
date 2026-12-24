@@ -5,7 +5,7 @@ import path from "node:path"
 import { assembleSystemPrompt } from "../src/agent/prompt.ts"
 import { loadConfig } from "../src/config/index.ts"
 import { ensureExtendingDoc, EXTENDING_MD } from "../src/extend/doc.ts"
-import { extendingDocPath, extensionsDir, haxfordHome, skillsDir, themesDir } from "../src/extend/paths.ts"
+import { extendingDocPath, extensionsDir, haxoHome, skillsDir, themesDir } from "../src/extend/paths.ts"
 import { extensionRegistry, loadExtensibility } from "../src/extend/index.ts"
 import { clearSkills, scanSkills, type SkillSummary } from "../src/extend/skills.ts"
 import {
@@ -35,13 +35,13 @@ function restore(): void {
 }
 
 beforeEach(async () => {
-  home = path.join(TMP, `haxford-theme-${crypto.randomUUID()}`)
-  stash("HAXFORD_HOME", "HAXFORD_THEME", "XDG_CONFIG_HOME")
-  process.env["HAXFORD_HOME"] = home
-  delete process.env["HAXFORD_THEME"]
+  home = path.join(TMP, `haxo-theme-${crypto.randomUUID()}`)
+  stash("HAXO_HOME", "HAXO_THEME", "XDG_CONFIG_HOME")
+  process.env["HAXO_HOME"] = home
+  delete process.env["HAXO_THEME"]
   // The real global config is a lower-precedence layer and would leak its own
   // `theme` into the loadConfig assertions below.
-  const emptyXdg = path.join(TMP, `haxford-theme-xdg-${crypto.randomUUID()}`)
+  const emptyXdg = path.join(TMP, `haxo-theme-xdg-${crypto.randomUUID()}`)
   await Bun.write(path.join(emptyXdg, ".keep"), "")
   process.env["XDG_CONFIG_HOME"] = emptyXdg
   await Bun.write(path.join(home, ".keep"), "")
@@ -168,15 +168,15 @@ describe("theme token validation", () => {
 })
 
 describe("theme selection", () => {
-  test("HAXFORD_THEME beats the config field, which beats the built-in", () => {
+  test("HAXO_THEME beats the config field, which beats the built-in", () => {
     expect(activeThemeName()).toBe(DEFAULT_THEME_NAME)
     expect(activeThemeName("fromconfig")).toBe("fromconfig")
-    process.env["HAXFORD_THEME"] = "fromenv"
+    process.env["HAXO_THEME"] = "fromenv"
     expect(activeThemeName("fromconfig")).toBe("fromenv")
   })
 
   test("blank values do not count as a selection", () => {
-    process.env["HAXFORD_THEME"] = "   "
+    process.env["HAXO_THEME"] = "   "
     expect(activeThemeName("  ")).toBe(DEFAULT_THEME_NAME)
   })
 
@@ -201,7 +201,7 @@ describe("theme selection", () => {
 
 describe("theme in config", () => {
   async function project(files: Record<string, unknown>): Promise<string> {
-    const dir = path.join(TMP, `haxford-cfg-${crypto.randomUUID()}`)
+    const dir = path.join(TMP, `haxo-cfg-${crypto.randomUUID()}`)
     for (const [name, body] of Object.entries(files)) {
       await Bun.write(path.join(dir, name), JSON.stringify(body, null, 2))
     }
@@ -209,42 +209,42 @@ describe("theme in config", () => {
     return dir
   }
 
-  test("theme is parsed out and never reaches HaxfordConfig", async () => {
-    const dir = await project({ "haxford.json": { theme: "violet", maxTurns: 12 } })
+  test("theme is parsed out and never reaches HaxoConfig", async () => {
+    const dir = await project({ "haxo.json": { theme: "violet", maxTurns: 12 } })
     const loaded = await loadConfig(dir)
 
     expect(loaded.theme).toBe("violet")
     expect(loaded.config.maxTurns).toBe(12)
-    // `HaxfordConfig` is frozen and has no `theme`; smuggling one in via the
+    // `HaxoConfig` is frozen and has no `theme`; smuggling one in via the
     // spread would put an undeclared field on the contract.
     expect(loaded.config).not.toHaveProperty("theme")
   })
 
   test("the highest-precedence layer that names a theme wins", async () => {
     const dir = await project({
-      "haxford.json": { theme: "project" },
-      ".haxford/settings.local.json": { theme: "local" },
+      "haxo.json": { theme: "project" },
+      ".haxo/settings.local.json": { theme: "local" },
     })
     expect((await loadConfig(dir)).theme).toBe("local")
   })
 
   test("a layer with no theme does not blank a lower one", async () => {
     const dir = await project({
-      "haxford.json": { theme: "project" },
-      ".haxford/settings.local.json": { maxTurns: 3 },
+      "haxo.json": { theme: "project" },
+      ".haxo/settings.local.json": { maxTurns: 3 },
     })
     expect((await loadConfig(dir)).theme).toBe("project")
   })
 
   test("a non-string or blank theme is ignored", async () => {
     for (const value of [42, "", "   ", null]) {
-      const dir = await project({ "haxford.json": { theme: value } })
+      const dir = await project({ "haxo.json": { theme: value } })
       expect((await loadConfig(dir)).theme).toBeUndefined()
     }
   })
 
   test("no theme field leaves it undefined", async () => {
-    const dir = await project({ "haxford.json": { maxTurns: 5 } })
+    const dir = await project({ "haxo.json": { maxTurns: 5 } })
     expect((await loadConfig(dir)).theme).toBeUndefined()
   })
 })
@@ -291,16 +291,16 @@ describe("EXTENDING.md", () => {
 
   test("documents each layer, both hook signatures and a working example each", () => {
     for (const needle of [
-      "~/.haxford/skills/<name>/SKILL.md",
-      "~/.haxford/extensions/*.ts",
-      "~/.haxford/themes/<name>.json",
+      "~/.haxo/skills/<name>/SKILL.md",
+      "~/.haxo/extensions/*.ts",
+      "~/.haxo/themes/<name>.json",
       "registerCommand",
       "registerTool",
       "onStart",
       "onMessage",
       "onToolCall",
       '/reload',
-      'haxford.registerCommand("ping"',
+      'haxo.registerCommand("ping"',
       'id: "wordcount"',
       '"accent": "magenta"',
     ]) {
@@ -313,8 +313,8 @@ describe("EXTENDING.md", () => {
     expect(committed).toBe(EXTENDING_MD)
   })
 
-  test("haxfordHome honours HAXFORD_HOME", () => {
-    expect(haxfordHome()).toBe(home)
+  test("haxoHome honours HAXO_HOME", () => {
+    expect(haxoHome()).toBe(home)
     expect(skillsDir()).toBe(path.join(home, "skills"))
     expect(extensionsDir()).toBe(path.join(home, "extensions"))
   })

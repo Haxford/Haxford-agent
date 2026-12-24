@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { render } from "ink-testing-library"
 import React from "react"
 
-import { HaxfordApp } from "../src/tui/app.tsx"
+import { HaxoApp } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { createTuiStore, type TuiStore } from "../src/tui/store.ts"
 
@@ -27,7 +27,7 @@ function flush(ms = 30): Promise<void> {
 function mount(): { store: TuiStore; inst: ReturnType<typeof render> } {
   const store = createTuiStore([])
   const inst = render(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge: createApprovalBridge(),
       model: "mock/demo",

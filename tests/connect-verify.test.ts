@@ -281,6 +281,122 @@ describe("store.setHint: transient confirmation after connect", () => {
   })
 })
 
+describe("ConnectDialog: setup escape hatches", () => {
+  test("initialProvider skips the chooser and opens that provider's form", () => {
+    const inst = render(
+      React.createElement(ConnectDialog, {
+        providerCatalog: CATALOG,
+        onConnect: () => {},
+        onCancel: () => {},
+        initialProvider: "openrouter",
+      }),
+    )
+    // Straight to the form; no provider list row is highlighted anywhere.
+    expect(inst.lastFrame() ?? "").toContain("connect openrouter")
+    expect(inst.lastFrame() ?? "").toContain("paste your API key")
+    inst.unmount()
+  })
+
+  test("initialProvider naming an unknown provider falls back to the chooser", () => {
+    const inst = render(
+      React.createElement(ConnectDialog, {
+        providerCatalog: CATALOG,
+        onConnect: () => {},
+        onCancel: () => {},
+        initialProvider: "not-a-provider",
+      }),
+    )
+    expect(inst.lastFrame() ?? "").toContain("connect a provider")
+    inst.unmount()
+  })
+
+  test("a keyless local daemon connects with an empty key field", async () => {
+    const { verify } = queuedVerifier([{ ok: true }])
+    const connects: { provider: string; key: string; url?: string }[] = []
+    const inst = render(
+      React.createElement(ConnectDialog, {
+        providerCatalog: [...CATALOG, { name: "llamacpp", connected: false }],
+        onConnect: (p, k, u) => connects.push({ provider: p, key: k, url: u }),
+        onCancel: () => {},
+        verifyProviderKey: verify,
+        initialProvider: "llamacpp",
+      }),
+    )
+    // No key typed: Enter saves directly (the daemon is the credential).
+    inst.stdin.write("\r")
+    await flush(100)
+    expect(connects).toEqual([{ provider: "llamacpp", key: "", url: undefined }])
+    inst.unmount()
+  })
+
+  test("a cloud provider still requires a key before Enter does anything", async () => {
+    const { verify } = queuedVerifier([{ ok: true }])
+    const connects: { provider: string; key: string; url?: string }[] = []
+    const inst = render(
+      React.createElement(ConnectDialog, {
+        providerCatalog: CATALOG,
+        onConnect: (p, k, u) => connects.push({ provider: p, key: k, url: u }),
+        onCancel: () => {},
+        verifyProviderKey: verify,
+        initialProvider: "openai",
+      }),
+    )
+    inst.stdin.write("\r") // empty key on a cloud provider: no-op
+    await flush(100)
+    expect(connects).toEqual([])
+    expect(inst.lastFrame() ?? "").toContain("connect openai")
+    inst.unmount()
+  })
+
+  test("after a failed verification, s saves the key anyway", async () => {
+    const { verify } = queuedVerifier([{ ok: false, error: "endpoint unreachable" }])
+    const connects: { provider: string; key: string; url?: string }[] = []
+    const inst = render(
+      React.createElement(ConnectDialog, {
+        providerCatalog: CATALOG,
+        onConnect: (p, k, u) => connects.push({ provider: p, key: k, url: u }),
+        onCancel: () => {},
+        verifyProviderKey: verify,
+      }),
+    )
+    inst.stdin.write("\r") // openai form
+    await flush()
+    inst.stdin.write("sk-offline")
+    await flush()
+    inst.stdin.write("\r") // verify -> fails
+    await flush(100)
+    expect(inst.lastFrame() ?? "").toContain("endpoint unreachable")
+    expect(inst.lastFrame() ?? "").toContain("s save anyway")
+    inst.stdin.write("s")
+    await flush()
+    // Saved without a second verification attempt.
+    expect(connects).toEqual([{ provider: "openai", key: "sk-offline", url: undefined }])
+    inst.unmount()
+  })
+
+  test("s does nothing before a failure — a good key never bypasses the check", async () => {
+    const { verify } = queuedVerifier([{ ok: true }])
+    const connects: { provider: string; key: string; url?: string }[] = []
+    const inst = render(
+      React.createElement(ConnectDialog, {
+        providerCatalog: CATALOG,
+        onConnect: (p, k, u) => connects.push({ provider: p, key: k, url: u }),
+        onCancel: () => {},
+        verifyProviderKey: verify,
+      }),
+    )
+    inst.stdin.write("\r")
+    await flush()
+    inst.stdin.write("sk-good")
+    await flush()
+    inst.stdin.write("s") // no error on screen: treated as plain input
+    await flush()
+    expect(connects).toEqual([])
+    expect(inst.lastFrame() ?? "").toContain("********") // the s landed in the key
+    inst.unmount()
+  })
+})
+
 describe("verifyProviderKey: non-network paths", () => {
   // These exercise the pure branches that do not issue a fetch, so the suite
   // stays hermetic. The live authenticated calls are integration-tested by the

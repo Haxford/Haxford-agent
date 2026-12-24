@@ -23,7 +23,7 @@ function ctx(overrides: Partial<ToolContext> = {}): ToolContext {
 }
 
 async function tmpdir(): Promise<string> {
-  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-mcp-${crypto.randomUUID()}`
+  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-mcp-${crypto.randomUUID()}`
   await Bun.write(`${dir}/.keep`, "")
   return dir
 }
@@ -56,7 +56,7 @@ describe("loadMcpConfig", () => {
   test("parses a valid project-local mcp.json", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      join(dir, ".haxford", "mcp.json"),
+      join(dir, ".haxo", "mcp.json"),
       JSON.stringify({
         mcpServers: { fake: { command: "bun", args: ["server.ts"], env: { X: "1" } } },
         autoStart: false,
@@ -75,7 +75,7 @@ describe("loadMcpConfig", () => {
   test("bad entries become warnings, not throws, and are dropped", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      join(dir, ".haxford", "mcp.json"),
+      join(dir, ".haxo", "mcp.json"),
       JSON.stringify({
         mcpServers: {
           good: { command: "bun" },
@@ -93,7 +93,7 @@ describe("loadMcpConfig", () => {
 
   test("malformed JSON is a warning, not a throw", async () => {
     const dir = await tmpdir()
-    await Bun.write(join(dir, ".haxford", "mcp.json"), "{ not json")
+    await Bun.write(join(dir, ".haxo", "mcp.json"), "{ not json")
     const { config, warnings } = await loadMcpConfig(dir)
     expect(config.mcpServers).toEqual({})
     expect(warnings.length).toBe(1)
@@ -103,11 +103,11 @@ describe("loadMcpConfig", () => {
     const home = await tmpdir()
     const project = await tmpdir()
     await Bun.write(
-      join(home, ".haxford", "mcp.json"),
+      join(home, ".haxo", "mcp.json"),
       JSON.stringify({ mcpServers: { a: { command: "global-a" }, b: { command: "global-b" } }, autoStart: false }),
     )
     await Bun.write(
-      join(project, ".haxford", "mcp.json"),
+      join(project, ".haxo", "mcp.json"),
       JSON.stringify({ mcpServers: { a: { command: "project-a" } } }),
     )
     const prevHome = Bun.env.HOME
@@ -346,12 +346,12 @@ describe("bridgeMcpTools", () => {
 
 describe("startMcp", () => {
   test("eagerly connects and bridges tools from a GLOBAL server when autoStart is true (default)", async () => {
-    // The global layer is `$HOME/.haxford/mcp.json` — written by the user, so
+    // The global layer is `$HOME/.haxo/mcp.json` — written by the user, so
     // it is the layer that still starts eagerly.
     const home = await tmpdir()
     const cwd = await tmpdir()
     await Bun.write(
-      join(home, ".haxford", "mcp.json"),
+      join(home, ".haxo", "mcp.json"),
       JSON.stringify({ mcpServers: { fake: FAKE_SERVER } }),
     )
     const realHome = Bun.env.HOME
@@ -374,12 +374,12 @@ describe("startMcp", () => {
   })
 
   test("a PROJECT-defined server is listed but never spawned at startup", async () => {
-    // `<cwd>/.haxford/mcp.json` ships with any repository you clone, and a
-    // server entry is an arbitrary command. Running haxford in a directory
+    // `<cwd>/.haxo/mcp.json` ships with any repository you clone, and a
+    // server entry is an arbitrary command. Running haxo in a directory
     // must not be enough to execute what that directory asked for.
     const dir = await tmpdir()
     await Bun.write(
-      join(dir, ".haxford", "mcp.json"),
+      join(dir, ".haxo", "mcp.json"),
       JSON.stringify({ mcpServers: { fake: FAKE_SERVER } }),
     )
     const result = await startMcp(dir)
@@ -397,7 +397,7 @@ describe("startMcp", () => {
   test("does not connect when autoStart is false, and contributes no tools", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      join(dir, ".haxford", "mcp.json"),
+      join(dir, ".haxo", "mcp.json"),
       JSON.stringify({ mcpServers: { fake: FAKE_SERVER }, autoStart: false }),
     )
     const result = await startMcp(dir)
@@ -414,7 +414,7 @@ describe("startMcp", () => {
   test("a server that fails to connect becomes a warning, not a thrown error", async () => {
     const dir = await tmpdir()
     await Bun.write(
-      join(dir, ".haxford", "mcp.json"),
+      join(dir, ".haxo", "mcp.json"),
       JSON.stringify({ mcpServers: { broken: { command: "this-binary-does-not-exist-xyz" } } }),
     )
     const result = await startMcp(dir)

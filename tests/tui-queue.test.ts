@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
 
-import { HaxfordApp } from "../src/tui/app.tsx"
+import { HaxoApp } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { Composer, type ComposerHandle } from "../src/tui/components/Composer.tsx"
 import { queueDisplayLines, MAX_QUEUE_LINES_SHOWN } from "../src/tui/layout.ts"
@@ -17,7 +17,7 @@ function mount(overrides: { onPrompt?: (text: string) => void } = {}) {
   const store = createTuiStore([])
   const bridge = createApprovalBridge()
   const inst = renderFixed(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge,
       model: "mock/demo",
@@ -427,7 +427,7 @@ describe("queueing while the agent is running (whole cycle)", () => {
     const store = createTuiStore([])
     const bridge = createApprovalBridge()
     const inst = renderFixed(
-      React.createElement(HaxfordApp, {
+      React.createElement(HaxoApp, {
         store,
         bridge,
         model: "openrouter/z-ai/glm-4.6",

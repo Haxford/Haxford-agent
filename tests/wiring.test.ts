@@ -26,13 +26,18 @@ const TMP = process.env["TMPDIR"] ?? "/tmp"
 let home: string
 let oldHome: string | undefined
 let oldTheme: string | undefined
+let oldAgentSkills: string | undefined
 
 beforeEach(async () => {
-  home = path.join(TMP, `haxford-wiring-${crypto.randomUUID()}`)
-  oldHome = process.env["HAXFORD_HOME"]
-  oldTheme = process.env["HAXFORD_THEME"]
-  process.env["HAXFORD_HOME"] = home
-  delete process.env["HAXFORD_THEME"]
+  home = path.join(TMP, `haxo-wiring-${crypto.randomUUID()}`)
+  oldHome = process.env["HAXO_HOME"]
+  oldTheme = process.env["HAXO_THEME"]
+  oldAgentSkills = process.env["AGENT_SKILLS_HOME"]
+  process.env["HAXO_HOME"] = home
+  // The cross-harness root (~/.agents/skills) is ambient: whatever the host
+  // machine has installed must not reach these tests.
+  process.env["AGENT_SKILLS_HOME"] = path.join(home, "agents-skills")
+  delete process.env["HAXO_THEME"]
   await Bun.write(path.join(home, ".keep"), "")
 })
 
@@ -41,10 +46,12 @@ afterEach(async () => {
   // would leak into the next.
   extensionRegistry().clear()
   clearSkills()
-  if (oldHome === undefined) delete process.env["HAXFORD_HOME"]
-  else process.env["HAXFORD_HOME"] = oldHome
-  if (oldTheme === undefined) delete process.env["HAXFORD_THEME"]
-  else process.env["HAXFORD_THEME"] = oldTheme
+  if (oldHome === undefined) delete process.env["HAXO_HOME"]
+  else process.env["HAXO_HOME"] = oldHome
+  if (oldTheme === undefined) delete process.env["HAXO_THEME"]
+  else process.env["HAXO_THEME"] = oldTheme
+  if (oldAgentSkills === undefined) delete process.env["AGENT_SKILLS_HOME"]
+  else process.env["AGENT_SKILLS_HOME"] = oldAgentSkills
   await rm(home, { recursive: true, force: true })
 })
 
@@ -74,7 +81,7 @@ describe("startup", () => {
     const second = await loadExtensibility()
     expect(second.doc.created).toBe(false)
     expect(await Bun.file(doc).text()).toBe("# my notes\n")
-    expect(original.startsWith("# Extending haxford")).toBe(true)
+    expect(original.startsWith("# Extending haxo")).toBe(true)
   })
 
   test("a second load is idempotent: same skills, no duplicate registrations", async () => {
@@ -171,7 +178,7 @@ describe("themes", () => {
   test("resolution order: env var beats config field, then the default", () => {
     expect(activeThemeName(undefined)).toBe(DEFAULT_THEME_NAME)
     expect(activeThemeName("violet")).toBe("violet")
-    process.env["HAXFORD_THEME"] = "mono"
+    process.env["HAXO_THEME"] = "mono"
     expect(activeThemeName("violet")).toBe("mono")
   })
 

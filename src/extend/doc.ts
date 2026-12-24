@@ -1,7 +1,7 @@
 /**
  * `EXTENDING.md` — the single source of truth for the extension API.
  *
- * The same text is written to `~/.haxford/EXTENDING.md` (once, never
+ * The same text is written to `~/.haxo/EXTENDING.md` (once, never
  * overwritten) and committed at `docs/extending.md`. A test asserts the two
  * are identical, so the in-repo copy cannot drift from what users are handed.
  *
@@ -11,17 +11,17 @@
 
 import { extendingDocPath } from "./paths.ts"
 
-export const EXTENDING_MD = `# Extending haxford
+export const EXTENDING_MD = `# Extending haxo
 
-haxford reads a few files and directories under \`~/.haxford\`. Nothing here
-needs a build step, a manifest, or a restart of anything but haxford itself.
+haxo reads a few files and directories under \`~/.haxo\`. Nothing here
+needs a build step, a manifest, or a restart of anything but haxo itself.
 
 | Layer | Lives in | What it is |
 |---|---|---|
-| **Standing context** | \`~/.haxford/init.md\`, \`./.haxfordcontext\` | Instructions loaded into every session, unconditionally. |
-| **Skills** | \`~/.haxford/skills/<name>/SKILL.md\` | Instructions the model pulls into context when relevant. |
-| **Extensions** | \`~/.haxford/extensions/*.ts\` | Code: slash commands, tools, lifecycle hooks. |
-| **Themes** | \`~/.haxford/themes/<name>.json\` | Colour tokens for the TUI. |
+| **Standing context** | \`~/.haxo/init.md\`, \`./.haxocontext\` | Instructions loaded into every session, unconditionally. |
+| **Skills** | \`~/.haxo/skills/<name>/SKILL.md\` | Instructions the model pulls into context when relevant. |
+| **Extensions** | \`~/.haxo/extensions/*.ts\` | Code: slash commands, tools, lifecycle hooks. |
+| **Themes** | \`~/.haxo/themes/<name>.json\` | Colour tokens for the TUI. |
 
 Run \`/reload\` after changing skills, extensions or themes. Standing context is
 read when a session starts, so a new session picks it up.
@@ -35,9 +35,9 @@ session:
 
 | File | Scope | Use it for |
 |---|---|---|
-| \`~/.haxford/init.md\` | every project | How *you* work: tone, conventions you always want, recurring instructions. |
+| \`~/.haxo/init.md\` | every project | How *you* work: tone, conventions you always want, recurring instructions. |
 | \`./AGENTS.md\` | this repository | The shared contract — committed, and read by other agent tools too. |
-| \`./.haxfordcontext\` | this checkout | Local notes you would not commit: current focus, a migration in flight, a warning about one directory. |
+| \`./.haxocontext\` | this checkout | Local notes you would not commit: current focus, a migration in flight, a warning about one directory. |
 
 The order is deliberate: most general first. \`init.md\` is identical in every
 project, so putting it first keeps the start of the prompt byte-stable as you
@@ -48,18 +48,18 @@ unreadable files are skipped silently — a typo in one costs you that file, not
 the session. Sections are trimmed and joined with a blank line.
 
 \`\`\`markdown
-# ~/.haxford/init.md
+# ~/.haxo/init.md
 Prefer small diffs. Explain a change before making it if it touches more than
 three files. Never add a dependency without saying why.
 \`\`\`
 
 \`\`\`markdown
-# ./.haxfordcontext
+# ./.haxocontext
 We are mid-migration from the old parser in src/legacy. Do not add features
 there; new work goes in src/parser.
 \`\`\`
 
-Add \`.haxfordcontext\` to \`.gitignore\` if its contents are yours rather than
+Add \`.haxocontext\` to \`.gitignore\` if its contents are yours rather than
 the team's. \`AGENTS.md\` is meant to be committed.
 
 Standing context always loads. A **skill** (below) is the opposite trade: it
@@ -102,11 +102,11 @@ Rules:
 
 ## 3. Extensions
 
-A file in \`~/.haxford/extensions/\` that default-exports a function. Bun runs
+A file in \`~/.haxo/extensions/\` that default-exports a function. Bun runs
 TypeScript directly, so \`.ts\` needs no compilation. Files load in **filename
 order** — prefix with \`10-\`, \`20-\` if one must run before another.
 
-> **An extension is code you are choosing to run.** haxford imports every file
+> **An extension is code you are choosing to run.** haxo imports every file
 > in this directory at startup, in the same process, with your user's full
 > privileges — your filesystem, your network, your environment. There is no
 > sandbox and no permission prompt around an extension itself; the permission
@@ -117,23 +117,23 @@ order** — prefix with \`10-\`, \`20-\` if one must run before another.
 > is reported as a warning and skipped, and the session continues) — a
 > *malicious* one is not.
 >
-> haxford never passes provider API keys to an extension: the API object below
+> haxo never passes provider API keys to an extension: the API object below
 > is the entire surface, and the credential env vars are stripped from child
 > processes. An extension can still read your config files itself, which is
 > the point of the paragraph above.
 
 \`\`\`ts
-export default function (haxford) {
-  haxford.registerCommand("ping", "reply with pong", () => "pong")
+export default function (haxo) {
+  haxo.registerCommand("ping", "reply with pong", () => "pong")
 }
 \`\`\`
 
-Save that as \`~/.haxford/extensions/ping.ts\`, run \`/reload\`, and \`/ping\` works.
+Save that as \`~/.haxo/extensions/ping.ts\`, run \`/reload\`, and \`/ping\` works.
 
 ### The API
 
 \`\`\`ts
-interface HaxfordExtensionAPI {
+interface HaxoExtensionAPI {
   registerCommand(name: string, description: string, handler: CommandHandler): void
   registerTool(tool: Tool): void
   onStart(fn: (ctx: { cwd: string; sessionID: string }) => void | Promise<void>): void
@@ -179,8 +179,8 @@ reads, a zod schema, and an \`execute\` returning \`{ title, output }\`.
 \`\`\`ts
 import { z } from "zod"
 
-export default function (haxford) {
-  haxford.registerTool({
+export default function (haxo) {
+  haxo.registerTool({
     id: "wordcount",
     description:
       "Count words in a file. Use when the user asks how long a document is.",
@@ -226,15 +226,15 @@ tokens you leave out keep their default, so a theme can be three lines.
 }
 \`\`\`
 
-Save as \`~/.haxford/themes/violet.json\`, then either:
+Save as \`~/.haxo/themes/violet.json\`, then either:
 
-- \`HAXFORD_THEME=violet haxford\` — one run, or
-- \`"theme": "violet"\` in \`~/.config/haxford/haxford.json\` — every run.
+- \`HAXO_THEME=violet haxo\` — one run, or
+- \`"theme": "violet"\` in \`~/.config/haxo/haxo.json\` — every run.
 
 The env var wins. Values are Ink colour names — the 16 ANSI colours
 (\`cyan\`, \`green\`, \`yellow\`, \`red\`, \`magenta\`, \`gray\`, \`black\`, \`white\`, …).
 Named colours are deliberate: they map to the palette *your terminal* is
-configured with, so haxford looks right in any scheme instead of asserting
+configured with, so haxo looks right in any scheme instead of asserting
 one. \`""\` means "inherit the terminal's own foreground".
 
 Tokens: \`accent\`, \`text\`, \`muted\`, \`dim\`, \`success\`, \`warning\`, \`error\`,
@@ -250,23 +250,23 @@ three directories. No restart, no lost session.
 
 One limit worth knowing: reload re-evaluates each extension **entry file**, but
 modules those files import keep the version first loaded. If you edit a shared
-\`./helper.ts\`, restart haxford.
+\`./helper.ts\`, restart haxo.
 
 ---
 
-## 6. Writing one from inside haxford
+## 6. Writing one from inside haxo
 
-You can ask haxford to extend itself — it has this document and a \`write\` tool:
+You can ask haxo to extend itself — it has this document and a \`write\` tool:
 
-> read ~/.haxford/EXTENDING.md, then add a /standup command that summarises
+> read ~/.haxo/EXTENDING.md, then add a /standup command that summarises
 > today's commits
 
-It will read the doc, write the file into \`~/.haxford/extensions/\`, and tell
+It will read the doc, write the file into \`~/.haxo/extensions/\`, and tell
 you to run \`/reload\`.
 `
 
 /**
- * Write `EXTENDING.md` into the user's haxford home if it is not already there.
+ * Write `EXTENDING.md` into the user's haxo home if it is not already there.
  *
  * Never overwrites: the file is the user's once it exists, and silently
  * replacing notes they added to it would be the kind of thing you only notice

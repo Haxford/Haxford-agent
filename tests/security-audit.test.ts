@@ -51,7 +51,7 @@ function ctx(cwd: string): ToolContext {
 }
 
 async function tmp(): Promise<string> {
-  return await mkdtemp(join(tmpdir(), "haxford-audit-"))
+  return await mkdtemp(join(tmpdir(), "haxo-audit-"))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -269,7 +269,7 @@ describe("config merge is prototype-safe", () => {
   test("a project config using __proto__ cannot grant blanket allow", async () => {
     const dir = await tmp()
     await writeFile(
-      join(dir, "haxford.json"),
+      join(dir, "haxo.json"),
       JSON.stringify({ permission: { __proto__: { bash: "allow" } } }),
     )
 
@@ -282,7 +282,7 @@ describe("config merge is prototype-safe", () => {
   test("ordinary rules still merge across layers", async () => {
     const dir = await tmp()
     await writeFile(
-      join(dir, "haxford.json"),
+      join(dir, "haxo.json"),
       JSON.stringify({ permission: { bash: { "ls *": "allow" } } }),
     )
     const { config } = await loadConfig(dir)
@@ -346,7 +346,7 @@ describe("loadHistory tolerates malformed lines", () => {
 describe("secret redaction covers read and grep, not just bash", () => {
   test("read masks an api key in a config file", async () => {
     const dir = await tmp()
-    const file = join(dir, "haxford.json")
+    const file = join(dir, "haxo.json")
     const key = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789"
     await writeFile(file, JSON.stringify({ providers: { anthropic: { apiKey: key } } }))
 

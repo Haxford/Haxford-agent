@@ -8,7 +8,7 @@ export interface McpServerConfig {
   /**
    * Which layer defined this server.
    *
-   * `project` means it came from `<cwd>/.haxford/mcp.json`, which arrives
+   * `project` means it came from `<cwd>/.haxo/mcp.json`, which arrives
    * with any repository you clone — see `autoStart` handling in `startMcp`.
    */
   source?: "global" | "project"
@@ -131,8 +131,8 @@ async function readLayer(
 }
 
 /**
- * Load and merge MCP server config: `~/.haxford/mcp.json` (global) then
- * `<cwd>/.haxford/mcp.json` (project). Project entries win per server name on
+ * Load and merge MCP server config: `~/.haxo/mcp.json` (global) then
+ * `<cwd>/.haxo/mcp.json` (project). Project entries win per server name on
  * conflict; `autoStart` from the project layer wins when set, else the
  * global one, else the default (true).
  *
@@ -141,8 +141,8 @@ async function readLayer(
  */
 export async function loadMcpConfig(cwd: string): Promise<LoadedMcpConfig> {
   const warnings: string[] = []
-  const globalPath = join(Bun.env.HOME ?? "~", ".haxford", CONFIG_FILENAME)
-  const projectPath = join(cwd, ".haxford", CONFIG_FILENAME)
+  const globalPath = join(Bun.env.HOME ?? "~", ".haxo", CONFIG_FILENAME)
+  const projectPath = join(cwd, ".haxo", CONFIG_FILENAME)
 
   const global = await readLayer(globalPath, "global", warnings)
   const project = await readLayer(projectPath, "project", warnings)

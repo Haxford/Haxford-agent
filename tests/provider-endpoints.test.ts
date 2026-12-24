@@ -278,15 +278,15 @@ describe("verifyProviderKey: the request on the wire", () => {
 describe("provider attribution", () => {
   test("openrouter is attributed by HTTP-Referer and X-Title", () => {
     expect(attributionHeaders("openrouter")).toEqual({
-      "HTTP-Referer": "https://haxford.dev/haxford-agent",
-      "X-Title": "Haxford-Agent",
+      "HTTP-Referer": "https://haxo.dev/haxo-agent",
+      "X-Title": "Haxo-Agent",
     })
   })
 
   test("every other provider carries a versioned User-Agent with a URL", () => {
     for (const provider of ["anthropic", "openai", "zai", "moonshot", "ollama", "llamacpp"]) {
       expect(attributionHeaders(provider)).toEqual({
-        "User-Agent": `Haxford-Agent/${APP_VERSION} (+${APP_URL})`,
+        "User-Agent": `Haxo-Agent/${APP_VERSION} (+${APP_URL})`,
       })
     }
     expect(USER_AGENT).toBe(`${APP_NAME}/${APP_VERSION} (+${APP_URL})`)
@@ -295,7 +295,7 @@ describe("provider attribution", () => {
   test("the returned object is a fresh copy callers may mutate", () => {
     const first = attributionHeaders("openrouter")
     first["X-Title"] = "mutated"
-    expect(attributionHeaders("openrouter")["X-Title"]).toBe("Haxford-Agent")
+    expect(attributionHeaders("openrouter")["X-Title"]).toBe("Haxo-Agent")
   })
 
   test("verification requests are attributed too", async () => {

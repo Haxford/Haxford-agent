@@ -15,7 +15,7 @@ function ctx(cwd = process.cwd()): ToolContext {
 }
 
 async function tmpdir(): Promise<string> {
-  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-todo-${crypto.randomUUID()}`
+  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-todo-${crypto.randomUUID()}`
   await Bun.write(`${dir}/.keep`, "")
   return dir
 }

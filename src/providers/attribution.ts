@@ -7,7 +7,7 @@
  *
  *  - OpenRouter reads `HTTP-Referer` and `X-Title` and uses them for the
  *    per-app attribution on the user's dashboard, so requests routed through
- *    it are attributed to haxford rather than showing up anonymous.
+ *    it are attributed to haxo rather than showing up anonymous.
  *  - Everyone else gets a conventional `User-Agent` carrying the same name,
  *    the version, and a URL a provider can follow when they want to know what
  *    is calling them.
@@ -17,10 +17,10 @@
  */
 
 /** Product name, as it should appear to a provider. */
-export const APP_NAME = "Haxford-Agent"
+export const APP_NAME = "Haxo-Agent"
 
 /** Where a provider (or a curious human) can find out what this is. */
-export const APP_URL = "https://haxford.dev/haxford-agent"
+export const APP_URL = "https://haxo.dev/haxo-agent"
 
 /**
  * The released version.
@@ -28,9 +28,9 @@ export const APP_URL = "https://haxford.dev/haxford-agent"
  * Kept in step with `package.json` and the TUI banner by a test — if you bump
  * one, bump all of them or the suite says so.
  */
-export const APP_VERSION = "0.5.0"
+export const APP_VERSION = "0.1.0"
 
-/** `Haxford-Agent/0.5.0 (+https://haxford.dev/haxford-agent)` */
+/** `Haxo-Agent/0.1.0 (+https://haxo.dev/haxo-agent)` */
 export const USER_AGENT = `${APP_NAME}/${APP_VERSION} (+${APP_URL})`
 
 /** The attribution pair OpenRouter surfaces on the account's usage page. */

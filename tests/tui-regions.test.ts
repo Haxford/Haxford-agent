@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import React from "react"
 
 import type { Message } from "../src/types/message.ts"
-import { HaxfordApp } from "../src/tui/app.tsx"
+import { HaxoApp } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { Banner, HEADER_LINES } from "../src/tui/components/Banner.tsx"
 import { PermissionDialog } from "../src/tui/components/PermissionDialog.tsx"
@@ -26,13 +26,13 @@ const NO_USAGE = { input: 0, output: 0, reasoning: 0 }
 // internally, and it reports no `rows` at all), which is what let a "≤2 blank
 // rows" budget silently become 3 in the first place — see the `bottomPadding`
 // fix in src/tui/layout.ts for the real cause.
-function mount(overrides: Partial<Parameters<typeof HaxfordApp>[0]> = {}): {
+function mount(overrides: Partial<Parameters<typeof HaxoApp>[0]> = {}): {
   store: TuiStore
   inst: ReturnType<typeof renderFixed>
 } {
   const store = createTuiStore([])
   const inst = renderFixed(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge: createApprovalBridge(),
       model: "anthropic/claude-sonnet-5",
@@ -68,8 +68,8 @@ function count(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1
 }
 
-function frameOf(el: React.ReactElement): string {
-  const inst = renderFixed(el)
+function frameOf(el: React.ReactElement, options?: { columns?: number }): string {
+  const inst = renderFixed(el, options)
   const out = (inst.lastFrame() ?? "").split("\n").map((l) => l.trimEnd()).join("\n")
   inst.unmount()
   return out
@@ -77,24 +77,36 @@ function frameOf(el: React.ReactElement): string {
 
 // ---------------------------------------------------------------------------
 
-describe("header: three bare lines, printed once, into scrollback", () => {
-  test("it is the first thing on screen and carries the pi-style facts", () => {
+describe("header: geometric H, three lines, printed once, into scrollback", () => {
+  test("it is the first thing on screen and carries the facts you act on", () => {
     const { inst } = mount({ contextLimit: 200_000 })
     const lines = (inst.lastFrame() ?? "").split("\n")
-    // Line 1: bare name+version. No box characters anywhere in the chrome.
-    expect(lines[0]?.startsWith("haxford v")).toBe(true)
-    // Line 2: the dim keybind hints.
+    // Line 1: H glyph, then name+version.
+    expect(lines[0]?.includes("haxo v")).toBe(true)
+    expect(lines[0]?.includes("\u2551")).toBe(true) // ║ bar of the H
+    // Line 2: the three shortcuts, aligned after the crossbar.
+    expect(inst.lastFrame() ?? "").toContain("\u2560\u2550\u2563") // ╠═╣
+    expect(inst.lastFrame() ?? "").toContain("/model")
+    expect(inst.lastFrame() ?? "").toContain("/sessions")
+    expect(inst.lastFrame() ?? "").toContain("/help")
+    // Line 3: the two keys that matter mid-run.
     expect(inst.lastFrame() ?? "").toContain("esc interrupt")
-    expect(inst.lastFrame() ?? "").toContain("/ commands")
-    expect(inst.lastFrame() ?? "").toContain("/help more")
-    // Line 3: the self-awareness line.
-    expect(inst.lastFrame() ?? "").toContain("~/.haxford/EXTENDING.md")
+    expect(inst.lastFrame() ?? "").toContain("ctrl+c twice quit")
+    // The permanent extension path no longer rents a header line.
+    expect(inst.lastFrame() ?? "").not.toContain("~/.haxo/EXTENDING.md")
     inst.unmount()
   })
 
-  test("no box characters in the header at all", () => {
+  test("the header stays legible at 60 columns: three rows, no wrap", () => {
+    const rendered = frameOf(React.createElement(Banner), { columns: 60 })
+    const lines = rendered.split("\n")
+    expect(lines).toHaveLength(3)
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(60)
+  })
+
+  test("corners never appear — the H is bars and a crossbar, not a box", () => {
     const rendered = frameOf(React.createElement(Banner))
-    for (const ch of ["\u256d", "\u256e", "\u2570", "\u256f", "\u2500", "\u2502"]) {
+    for (const ch of ["\u256d", "\u256e", "\u2570", "\u256f", "\u250c", "\u2510", "\u2514", "\u2518"]) {
       expect(rendered).not.toContain(ch)
     }
   })

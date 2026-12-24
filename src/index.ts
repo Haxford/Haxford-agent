@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// haxford — entrypoint and wiring (coordinator-owned).
+// haxo — entrypoint and wiring (coordinator-owned).
 //
 // Owns: CLI args, config loading, session lifecycle, user-message creation,
 // loop invocation, and event plumbing into the TUI store or stdout.
@@ -43,28 +43,28 @@ import {
 } from "./session/store.ts"
 import { allTools } from "./tools/index.ts"
 import { createApprovalBridge } from "./tui/approval.ts"
-import { HaxfordApp } from "./tui/app.tsx"
+import { HaxoApp } from "./tui/app.tsx"
 import type { ListingRow } from "./tui/components/ListingPanel.tsx"
 import type { ModelOption } from "./tui/components/ModelPicker.tsx"
 import { createTuiStore } from "./tui/store.ts"
-import type { HaxfordConfig } from "./types/config.ts"
+import type { HaxoConfig } from "./types/config.ts"
 import type { AgentEvent, LoopEndReason } from "./types/events.ts"
 import type { Message } from "./types/message.ts"
 import type { SessionInfo } from "./types/session.ts"
 import type { Tool } from "./types/tool.ts"
 
-const HELP = `haxford — terminal AI agent harness
+const HELP = `haxo — terminal AI agent harness
 
 Usage:
-  haxford [prompt...]          Start a session, optionally with an initial prompt
-  haxford -c                   Resume the most recent session for this directory
-  haxford -s <session-id>      Resume a specific session
-  haxford -p "<prompt>"        Print mode: non-interactive, streams to stdout
+  haxo [prompt...]          Start a session, optionally with an initial prompt
+  haxo -c                   Resume the most recent session for this directory
+  haxo -s <session-id>      Resume a specific session
+  haxo -p "<prompt>"        Print mode: non-interactive, streams to stdout
 
 Options:
   -m, --model <spec>           provider/model (default: last used for this project, else config)
       --mode <mode>            build | auto | plan  (default: build)
-      --agent <name>           run as a named agent from .haxford/agents/ or ~/.haxford/agents/
+      --agent <name>           run as a named agent from .haxo/agents/ or ~/.haxo/agents/
   -p, --print                  Non-interactive print mode
   -c, --continue               Resume latest session
   -s, --session <id>           Resume session by id
@@ -174,13 +174,13 @@ async function initExtensions(themeName?: string): Promise<ExtensibilityState | 
 async function runPrint(
   cwd: string,
   args: CliArgs,
-  config: HaxfordConfig,
+  config: HaxoConfig,
   projectInstructions: string | undefined,
   namedAgent?: NamedAgent,
 ): Promise<number> {
   const { session, history } = await openSession(cwd, args)
   // Print mode honors the same chain as the TUI, last-used project state
-  // included, so `haxford -p …` behaves like the session it continues.
+  // included, so `haxo -p …` behaves like the session it continues.
   const model = pickModel(
     namedAgent,
     args.model,
@@ -244,7 +244,7 @@ async function runPrint(
 async function runTui(
   cwd: string,
   args: CliArgs,
-  config: HaxfordConfig,
+  config: HaxoConfig,
   projectInstructions: string | undefined,
   warnings: string[],
   themeName?: string,
@@ -536,7 +536,7 @@ async function runTui(
     if (model !== undefined && !models.some((m) => m.spec === model)) {
       models.unshift({ spec: model, available: true })
     }
-    return React.createElement(HaxfordApp, {
+    return React.createElement(HaxoApp, {
       store,
       bridge,
       model: model ?? "",
@@ -639,7 +639,7 @@ async function main(): Promise<void> {
     return
   }
   if (args.version) {
-    process.stdout.write(`haxford ${APP_VERSION}\n`)
+    process.stdout.write(`haxo ${APP_VERSION}\n`)
     return
   }
   if (args.update) {
