@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "bun test ./prepare.check.ts ./compare.check.ts",
+    "compare": "bun test ./compare.check.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0"
+  }
+}
