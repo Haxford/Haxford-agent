@@ -28,9 +28,9 @@ export const APP_URL = "https://haxo.dev/haxo-agent"
  * Kept in step with `package.json` and the TUI banner by a test — if you bump
  * one, bump all of them or the suite says so.
  */
-export const APP_VERSION = "0.5.0"
+export const APP_VERSION = "0.5.1"
 
-/** `Haxo-Agent/0.5.0 (+https://haxo.dev/haxo-agent)` */
+/** `Haxo-Agent/0.5.1 (+https://haxo.dev/haxo-agent)` */
 export const USER_AGENT = `${APP_NAME}/${APP_VERSION} (+${APP_URL})`
 
 /** The attribution pair OpenRouter surfaces on the account's usage page. */
