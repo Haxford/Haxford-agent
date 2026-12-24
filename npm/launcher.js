@@ -6,6 +6,7 @@ const targets = [
   "@haxo/darwin-x64",
   "@haxo/linux-x64",
   "@haxo/linux-arm64",
+  "@haxo/linux-arm64-musl",
   "@haxo/linux-x64-musl",
   "@haxo/darwin-x64-baseline",
   "@haxo/linux-x64-baseline",

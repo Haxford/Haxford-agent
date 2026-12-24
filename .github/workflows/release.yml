@@ -90,6 +90,7 @@ jobs:
   # (an npm automation token for the `haxo` package) — the job skips cleanly
   # until it is set; add it under repo Settings → Secrets → Actions.
   publish-npm:
+    if: startsWith(github.ref, 'refs/tags/')
     needs: release
     runs-on: ubuntu-latest
     steps:

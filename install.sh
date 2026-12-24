@@ -54,7 +54,7 @@ UNINSTALL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --help|-h) usage ;;
-    --ref) WANT="$2"; shift 2 ;;
+    --ref) [ $# -ge 2 ] || die "--ref needs a value (e.g. --ref v0.1.0)"; WANT="$2"; shift 2 ;;
     --ref=*) WANT="${1#--ref=}"; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     *) die "unknown flag: $1 (see --help)" ;;
@@ -226,7 +226,10 @@ if [ -z "$found" ]; then
   esac
   step "building from source with Bun $(bun --version) — this takes a minute"
   src="$tmp/src"
-  git clone --depth 1 "https://github.com/$REPO.git" "$src" >/dev/null 2>&1 \
+  # A pinned install must build the pinned tag, not whatever main is today.
+  pin_args=""
+  [ "$version" = "latest" ] || pin_args="--branch $version"
+  git clone --depth 1 $pin_args "https://github.com/$REPO.git" "$src" >/dev/null 2>&1 \
     || die "could not clone https://github.com/$REPO.git"
   ( cd "$src" && bun install && bun run compile ) || die "source build failed (output above)"
   chmod +x "$src/haxo"

@@ -23,6 +23,7 @@ TARGETS=(
   "linux-x64:linux:x64"
   "linux-x64-baseline:linux:x64"
   "linux-arm64:linux:arm64"
+  "linux-arm64-musl:linux:arm64:musl"
   "linux-x64-musl:linux:x64:musl"
   "linux-x64-musl-baseline:linux:x64:musl"
 )
@@ -101,10 +102,13 @@ EOF
 
 if [ "${DRY_RUN:-0}" = "1" ]; then
   echo "[dry-run] would publish haxo@$VERSION (optionalDeps for ${#TARGETS[@]} targets)"
-elif [ "$published" -gt 0 ]; then
+elif ! npm view "haxo@$VERSION" version >/dev/null 2>&1; then
+  # Gated on the meta package's own state, not on whether any platform
+  # package was new: a re-run after a failed meta publish must still fix
+  # the release instead of skipping it forever.
   (cd "$metadir" && npm publish --access public --registry "$REGISTRY")
 else
-  echo "skip haxo@$VERSION (all platform packages already published)"
+  echo "skip haxo@$VERSION (already published)"
 fi
 
 echo "done: $published platform packages + meta package for $TAG"
