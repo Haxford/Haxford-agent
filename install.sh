@@ -31,6 +31,44 @@ warn() { printf '  %swarning%s %s\n' "$C_WARN" "$C_OFF" "$*" >&2; }
 die()  { printf '\n  %serror%s %s\n\n' "$C_ERR" "$C_OFF" "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# --- flags -------------------------------------------------------------------
+usage() {
+  cat <<EOT
+haxo installer
+
+  curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh | sh
+
+flags:
+  --ref vX.Y.Z      install a specific release (env: HAXO_VERSION)
+  --uninstall       remove the haxo binary and update state
+  -h, --help        this message
+env:
+  HAXO_INSTALL_DIR      install directory (default ~/.local/bin)
+  HAXO_VERSION          release to install (default latest)
+  HAXO_NO_MODIFY_PATH   set to 1 to skip PATH setup
+EOT
+  exit 0
+}
+
+UNINSTALL=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h) usage ;;
+    --ref) WANT="$2"; shift 2 ;;
+    --ref=*) WANT="${1#--ref=}"; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
+    *) die "unknown flag: $1 (see --help)" ;;
+  esac
+done
+
+if [ "$UNINSTALL" = "1" ]; then
+  rm -f "$DEST/haxo" "$STATE/version"
+  rmdir "$STATE" 2>/dev/null || true
+  # Config and sessions are user data; removing the binary does not touch them.
+  step "uninstalled (config in ~/.config/haxo and sessions in ~/.haxo were kept)"
+  exit 0
+fi
+
 # --- transport ---------------------------------------------------------------
 if have curl; then DL=curl
 elif have wget; then DL=wget
