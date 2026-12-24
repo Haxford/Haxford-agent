@@ -1,7 +1,7 @@
 /**
  * Skills: reusable instruction sets the model can pull into context on demand.
  *
- * `~/.haxford/skills/<name>/SKILL.md`, each with a small YAML-ish frontmatter
+ * `~/.haxo/skills/<name>/SKILL.md`, each with a small YAML-ish frontmatter
  * block. The scan is deliberately *cheap*: only the first few KB of each file
  * is read, because the index exists to be pasted into every system prompt and
  * the bodies exist to be read by the model with its own `read` tool when a
@@ -163,10 +163,10 @@ export function stripFrontmatter(text: string): string {
 /**
  * Rescan the skills directories and replace the index.
  *
- * Two roots are scanned: the primary `~/.haxford/skills`, then — when no
+ * Two roots are scanned: the primary `~/.haxo/skills`, then — when no
  * explicit `dir` was passed — the cross-harness Agent Skills directory
  * (`~/.agents/skills`). A name that exists in both resolves to the primary
- * copy, with a warning, so a user's haxford-specific rewrite of a shared
+ * copy, with a warning, so a user's haxo-specific rewrite of a shared
  * skill always wins over the ecosystem version.
  *
  * A missing directory is not an error — most users have no skills — and a

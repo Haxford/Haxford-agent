@@ -1,7 +1,8 @@
-import { Box, Text, useInput } from "ink"
+import { Box, Text, useInput, useStdout } from "ink"
 import React, { useState } from "react"
 
 import type { SessionInfo } from "../../types/session.ts"
+import { useTerminalSize } from "../hooks.ts"
 import { railProps, theme } from "../theme.ts"
 
 export interface SessionPickerProps {
@@ -33,69 +34,72 @@ export function SessionPicker({
   onSelect,
   onCancel,
 }: SessionPickerProps): React.ReactElement {
+  const { rows } = useTerminalSize(useStdout().stdout)
+  const [query, setQuery] = useState("")
   const [cursor, setCursor] = useState(0)
+  const needle = query.trim().toLowerCase()
+  const matches = needle ? sessions.filter(s =>
+    s.title.toLowerCase().includes(needle) || s.id.toLowerCase().includes(needle),
+  ) : sessions
+  const size = Math.min(8, Math.max(1, rows - 12))
+  const index = Math.max(0, Math.min(cursor, matches.length - 1))
+  const start = Math.max(0, Math.min(index - Math.floor(size / 2), matches.length - size))
+  const selected = matches[index]
 
-  // Clamp cursor when the list changes.
-  const safeCursor = sessions.length === 0 ? 0 : Math.min(cursor, sessions.length - 1)
-
-  useInput((_, key) => {
-    if (sessions.length === 0) {
-      if (key.escape) onCancel()
-      return
-    }
-    if (key.upArrow) {
-      setCursor((c) => (c <= 0 ? sessions.length - 1 : c - 1))
-    } else if (key.downArrow) {
-      setCursor((c) => (c >= sessions.length - 1 ? 0 : c + 1))
-    } else if (key.return) {
-      const sel = sessions[safeCursor]
-      if (sel !== undefined) onSelect(sel.id)
-    } else if (key.escape) {
-      onCancel()
+  useInput((input, key) => {
+    if (key.escape) return onCancel()
+    if (!sessions.length) return
+    if (key.return) {
+      if (selected) onSelect(selected.id)
+    } else if (key.upArrow || key.downArrow) {
+      if (matches.length) setCursor((index + (key.upArrow ? -1 : 1) + matches.length) % matches.length)
+    } else if (key.backspace || key.delete) {
+      setQuery(q => Array.from(q).slice(0, -1).join(""))
+      setCursor(0)
+    } else if (input && !key.ctrl && !key.meta) {
+      setQuery(q => q + input.replace(/\p{Cc}/gu, ""))
+      setCursor(0)
     }
   })
 
   return (
-    <Box flexDirection="column" {...railProps()} paddingLeft={1}>
-      <Box>
-        <Text bold>{"resume session"}</Text>
-        <Box flexGrow={1} justifyContent="flex-end">
-          <Text dimColor>{"esc"}</Text>
-        </Box>
+    <Box width="100%" flexDirection="column" {...railProps()} paddingLeft={1}>
+      <Box justifyContent="space-between">
+        <Text bold>resume session</Text>
+        <Text dimColor>{sessions.length ? `${selected ? index + 1 : 0}/${matches.length} · esc close` : "esc close"}</Text>
       </Box>
       {sessions.length === 0 ? (
-        /*
-          Sessions are stored per project directory (base64url of the resolved
-          cwd), so a bare "no sessions found" is indistinguishable from "the
-          feature is broken" when you have simply cd'd somewhere else. Naming
-          the scope turns a dead end into an instruction.
-        */
         <Box flexDirection="column">
           <Text dimColor>
             {cwd === undefined ? "no sessions found here" : `no sessions found in ${cwd}`}
           </Text>
           <Text dimColor>
-            {"sessions are scoped to the project directory — run haxford from the directory you used before"}
+            {"sessions are scoped to the project directory — run haxo from the directory you used before"}
           </Text>
         </Box>
       ) : (
-        <Box flexDirection="column" marginTop={1}>
-          {sessions.map((s, i) => {
-            const selected = i === safeCursor
-            return (
-              <Box key={s.id} gap={1}>
-                <Text color={selected ? theme.accent : theme.muted}>
-                  {selected ? "▸" : " "}
+        <>
+          <Box gap={1}>
+            <Text color={theme.accent}>search</Text>
+            <Box flexGrow={1} flexBasis={0}>
+              <Text wrap="truncate-start" dimColor={!query}>{query || "title or ID"}</Text>
+            </Box>
+          </Box>
+          {!selected && <Text dimColor>no matches</Text>}
+          {matches.slice(start, start + size).map(s => (
+            <Box key={s.id} gap={1}>
+              <Text color={theme.accent}>{s === selected ? "▸" : " "}</Text>
+              <Box flexGrow={1} flexBasis={0}>
+                <Text wrap="truncate-end" bold={s === selected} color={s === selected ? theme.accent : undefined}>
+                  {s.title.replace(/\s+/g, " ").trim() || "untitled"}
                 </Text>
-                <Text bold={selected} color={selected ? theme.accent : undefined}>
-                  {s.title}
-                </Text>
-                <Text dimColor>{relativeTime(s.time.updated)}</Text>
-                <Text dimColor>{s.id.slice(0, 8)}</Text>
               </Box>
-            )
-          })}
-        </Box>
+              <Text dimColor>{relativeTime(s.time.updated).padStart(9)}</Text>
+              <Text dimColor>{s.id.slice(0, 8)}</Text>
+            </Box>
+          ))}
+          <Text dimColor>{selected ? "↑↓ move · enter resume" : "backspace to edit search"}</Text>
+        </>
       )}
     </Box>
   )

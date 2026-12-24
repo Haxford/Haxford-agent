@@ -71,7 +71,7 @@ async function writeMeta(directory: string, info: SessionInfo): Promise<void> {
 }
 
 /**
- * Mask credentials in the one field built from data haxford did not author.
+ * Mask credentials in the one field built from data haxo did not author.
  *
  * `message.error` carries provider error text — the only string reaching this
  * file that can quote a request back at us, headers included. The loop already

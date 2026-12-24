@@ -3,21 +3,22 @@ import { homedir } from "node:os"
 import path from "node:path"
 
 /**
- * Resolve the haxford data root directory.
+ * Resolve the haxo data root directory.
  *
  * Priority:
- *   1. HAXFORD_DATA_DIR env var
- *   2. $XDG_DATA_HOME/haxford
- *   3. ~/.local/share/haxford
+ *   1. HAXO_DATA_DIR env var
+ *   2. $XDG_DATA_HOME/haxo
+ *   3. ~/.local/share/haxo
  */
 export function dataRoot(): string {
-  const env = process.env["HAXFORD_DATA_DIR"]
+  // HAXFORD_DATA_DIR is the pre-rebrand spelling, still honored.
+  const env = process.env["HAXO_DATA_DIR"] ?? process.env["HAXFORD_DATA_DIR"]
   if (env && env.length > 0) return path.resolve(env)
 
   const xdg = process.env["XDG_DATA_HOME"]
-  if (xdg && xdg.length > 0) return path.resolve(path.join(xdg, "haxford"))
+  if (xdg && xdg.length > 0) return path.resolve(path.join(xdg, "haxo"))
 
-  return path.resolve(path.join(homedir(), ".local", "share", "haxford"))
+  return path.resolve(path.join(homedir(), ".local", "share", "haxo"))
 }
 
 /** Encode a project directory path into a filesystem-safe base64url slug. */

@@ -136,7 +136,7 @@ for work that depends on context only you have.`,
      * A named agent may only make the posture STRICTER, never laxer. Opting
      * into plan mode for a read-only reviewer is the feature; a checked-in
      * `mode: auto` promoting a plan-mode session into unattended writes is
-     * the hole it would otherwise open, since `<cwd>/.haxford/agents` ships
+     * the hole it would otherwise open, since `<cwd>/.haxo/agents` ships
      * with the repository and the model chooses which agent to spawn.
      */
     const subMode = clampMode(named?.mode, sub.mode)

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import React from "react"
 
 import type { Message } from "../src/types/message.ts"
-import { HaxfordApp } from "../src/tui/app.tsx"
+import { HaxoApp } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { Banner, HEADER_LINES } from "../src/tui/components/Banner.tsx"
 import { PermissionDialog } from "../src/tui/components/PermissionDialog.tsx"
@@ -26,13 +26,13 @@ const NO_USAGE = { input: 0, output: 0, reasoning: 0 }
 // internally, and it reports no `rows` at all), which is what let a "≤2 blank
 // rows" budget silently become 3 in the first place — see the `bottomPadding`
 // fix in src/tui/layout.ts for the real cause.
-function mount(overrides: Partial<Parameters<typeof HaxfordApp>[0]> = {}): {
+function mount(overrides: Partial<Parameters<typeof HaxoApp>[0]> = {}): {
   store: TuiStore
   inst: ReturnType<typeof renderFixed>
 } {
   const store = createTuiStore([])
   const inst = renderFixed(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge: createApprovalBridge(),
       model: "anthropic/claude-sonnet-5",
@@ -82,7 +82,7 @@ describe("header: geometric H, three lines, printed once, into scrollback", () =
     const { inst } = mount({ contextLimit: 200_000 })
     const lines = (inst.lastFrame() ?? "").split("\n")
     // Line 1: H glyph, then name+version.
-    expect(lines[0]?.includes("haxford v")).toBe(true)
+    expect(lines[0]?.includes("haxo v")).toBe(true)
     expect(lines[0]?.includes("\u2551")).toBe(true) // ║ bar of the H
     // Line 2: the three shortcuts, aligned after the crossbar.
     expect(inst.lastFrame() ?? "").toContain("\u2560\u2550\u2563") // ╠═╣
@@ -93,7 +93,7 @@ describe("header: geometric H, three lines, printed once, into scrollback", () =
     expect(inst.lastFrame() ?? "").toContain("esc interrupt")
     expect(inst.lastFrame() ?? "").toContain("ctrl+c twice quit")
     // The permanent extension path no longer rents a header line.
-    expect(inst.lastFrame() ?? "").not.toContain("~/.haxford/EXTENDING.md")
+    expect(inst.lastFrame() ?? "").not.toContain("~/.haxo/EXTENDING.md")
     inst.unmount()
   })
 

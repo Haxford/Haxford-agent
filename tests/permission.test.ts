@@ -572,7 +572,7 @@ describe("suggestPatterns", () => {
 
 describe("persistAlwaysRule", () => {
   const tmp = async (): Promise<string> => {
-    const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-perm-${crypto.randomUUID()}`
+    const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-perm-${crypto.randomUUID()}`
     await Bun.write(`${dir}/.keep`, "")
     return dir
   }
@@ -640,14 +640,14 @@ describe("persistAlwaysRule", () => {
   })
 
   test("an unwritable target reports a string instead of throwing", async () => {
-    const error = await persistAlwaysRule("/proc/nonexistent-haxford", "bash", ["ls *"])
+    const error = await persistAlwaysRule("/proc/nonexistent-haxo", "bash", ["ls *"])
     expect(typeof error).toBe("string")
   })
 })
 
 describe("createAskHandler — always persists when a cwd is given", () => {
   const tmp = async (): Promise<string> => {
-    const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-perm-${crypto.randomUUID()}`
+    const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-perm-${crypto.randomUUID()}`
     await Bun.write(`${dir}/.keep`, "")
     return dir
   }

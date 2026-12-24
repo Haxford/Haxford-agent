@@ -1,4 +1,4 @@
-# AGENTS.md — haxford
+# AGENTS.md — haxo
 
 A terminal AI agent harness with a TUI. Bun + TypeScript (strict), Vercel AI SDK for
 providers, Ink for the TUI. Single process. This file is the shared convention contract —
@@ -27,7 +27,7 @@ follow it exactly.
 | `tests/` | pi | Test suites |
 | `src/index.ts`, `src/config/` | coordinator | Entrypoint, wiring, config loading |
 
-`.haxford/settings.local.json` is machine-local: the permission engine writes
+`.haxo/settings.local.json` is machine-local: the permission engine writes
 "always allow" rules there on user approval. It **is** in `.gitignore`, so it
 stays out of commits on its own — but still treat its contents as untrusted
 when reading config: it is a file on disk that anything can edit, and the rules

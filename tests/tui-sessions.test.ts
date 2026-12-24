@@ -3,7 +3,7 @@ import { render } from "ink-testing-library"
 import React from "react"
 
 import type { SessionInfo } from "../src/types/session.ts"
-import { HaxfordApp, RESUME_TIMEOUT_MS } from "../src/tui/app.tsx"
+import { HaxoApp, RESUME_TIMEOUT_MS } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { SessionPicker } from "../src/tui/components/SessionPicker.tsx"
 import { createTuiStore, type TuiStore } from "../src/tui/store.ts"
@@ -28,7 +28,7 @@ function session(id: string, title: string, updated: number): SessionInfo {
   return {
     id,
     title,
-    directory: "/work/haxford",
+    directory: "/work/haxo",
     time: { created: updated - 1000, updated },
   }
 }
@@ -59,7 +59,7 @@ function mount(
   const sessions = overrides.sessions ?? FAKE
   const resumeLands = overrides.resumeLands ?? true
   const inst = render(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge,
       model: "mock/demo",
@@ -169,10 +169,10 @@ describe("/sessions end to end", () => {
 
 describe("/sessions empty state explains the project scoping", () => {
   test("an empty list names the directory and why it is empty", async () => {
-    const { inst } = mount({ sessions: [], cwd: "~/work/haxford" })
+    const { inst } = mount({ sessions: [], cwd: "~/work/haxo" })
     await openPicker(inst)
     const frame = inst.lastFrame() ?? ""
-    expect(frame).toContain("no sessions found in ~/work/haxford")
+    expect(frame).toContain("no sessions found in ~/work/haxo")
     expect(frame).toContain("scoped to the project directory")
     inst.unmount()
   })

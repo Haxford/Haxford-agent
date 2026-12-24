@@ -20,7 +20,7 @@ const MODE_RANK: Record<Mode, number> = { plan: 0, build: 1, auto: 2 }
  *
  * A named agent may declare its own mode, and declaring a *stricter* one (a
  * reviewer pinned to plan) is the point of the feature. Declaring a laxer one
- * must not work: agent files are read from `<cwd>/.haxford/agents`, which
+ * must not work: agent files are read from `<cwd>/.haxo/agents`, which
  * arrives with any repository you clone, and the model picks which agent to
  * spawn. Without this clamp a checked-in `mode: auto` agent turns a plan-mode
  * session — read-only, by promise — into unattended writes and shell access.
@@ -674,7 +674,7 @@ export interface AskHandlerOptions {
   ) => PermissionDecision | Promise<PermissionDecision>
   /**
    * Project directory. When given, an "always" answer is written to
-   * `<cwd>/.haxford/settings.local.json` so it survives a restart. Omit for
+   * `<cwd>/.haxo/settings.local.json` so it survives a restart. Omit for
    * subagents and tests, where an approval should not outlive the process.
    */
   cwd?: string
@@ -704,7 +704,7 @@ function memoryKey(tool: string, pattern: string): string {
 /* -------------------------------------------------------------------------- */
 
 /** Project-local, machine-local approvals. Not meant to be committed. */
-export const LOCAL_SETTINGS_FILE = ".haxford/settings.local.json"
+export const LOCAL_SETTINGS_FILE = ".haxo/settings.local.json"
 
 /** Approving one chained command should not write an unbounded pile of rules. */
 const MAX_SUGGESTED_PATTERNS = 5

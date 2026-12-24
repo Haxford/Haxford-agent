@@ -30,7 +30,7 @@ function jwt(exp: number): string {
   return `header.${payload}.signature`
 }
 
-/** Write an auth.json, including fields haxford does not model. */
+/** Write an auth.json, including fields haxo does not model. */
 async function writeAuth(tokens: Record<string, unknown>): Promise<void> {
   await Bun.write(
     codexAuthPath(),
@@ -79,7 +79,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 beforeEach(async () => {
-  home = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-codex-${crypto.randomUUID()}`
+  home = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-codex-${crypto.randomUUID()}`
   await Bun.write(`${home}/.keep`, "")
   restoreEnv = []
   setEnv("CODEX_HOME", home)
@@ -137,7 +137,7 @@ describe("ensureCodexAuth", () => {
     expect(readCodexAuth().accessToken).toBe("fresh-access")
   })
 
-  test("write-back preserves fields haxford does not model", async () => {
+  test("write-back preserves fields haxo does not model", async () => {
     await writeAuth({
       access_token: "stale-access",
       refresh_token: "stored-refresh",

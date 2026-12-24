@@ -34,17 +34,17 @@ let project: string
 let oldHome: string | undefined
 
 beforeEach(async () => {
-  home = path.join(TMP, `haxford-agents-${crypto.randomUUID()}`)
-  project = path.join(TMP, `haxford-agents-proj-${crypto.randomUUID()}`)
-  oldHome = process.env["HAXFORD_HOME"]
-  process.env["HAXFORD_HOME"] = home
+  home = path.join(TMP, `haxo-agents-${crypto.randomUUID()}`)
+  project = path.join(TMP, `haxo-agents-proj-${crypto.randomUUID()}`)
+  oldHome = process.env["HAXO_HOME"]
+  process.env["HAXO_HOME"] = home
   await Bun.write(path.join(home, ".keep"), "")
   await Bun.write(path.join(project, ".keep"), "")
 })
 
 afterEach(async () => {
-  if (oldHome === undefined) delete process.env["HAXFORD_HOME"]
-  else process.env["HAXFORD_HOME"] = oldHome
+  if (oldHome === undefined) delete process.env["HAXO_HOME"]
+  else process.env["HAXO_HOME"] = oldHome
   await rm(home, { recursive: true, force: true })
   await rm(project, { recursive: true, force: true })
 })
@@ -57,7 +57,7 @@ async function globalAgent(name: string, body: string): Promise<void> {
 /** Write a project agent file. */
 async function projectAgent(name: string, body: string): Promise<void> {
   await Bun.write(
-    path.join(project, ".haxford", "agents", name.endsWith(".md") ? name : `${name}.md`),
+    path.join(project, ".haxo", "agents", name.endsWith(".md") ? name : `${name}.md`),
     body,
   )
 }

@@ -8,7 +8,7 @@
  * https://modelcontextprotocol.io/specification/2024-11-05/basic/transports
  * before implementing.
  *
- * Implements exactly what haxford needs: `initialize` +
+ * Implements exactly what haxo needs: `initialize` +
  * `notifications/initialized`, `tools/list` (paginated), `tools/call`. No
  * resources, prompts, sampling, or server->client requests — a server that
  * sends any of those is simply not answered, which is within spec (a client
@@ -215,7 +215,7 @@ export async function connectMcpServer(
   }
 
   // Drain stderr so a chatty server cannot stall on a full pipe buffer. The
-  // spec allows arbitrary logging there; haxford has nowhere useful to put
+  // spec allows arbitrary logging there; haxo has nowhere useful to put
   // it today, so it is discarded rather than buffered without bound.
   void (async () => {
     const reader = proc.stderr.getReader()
@@ -304,7 +304,7 @@ export async function connectMcpServer(
   const initReply = await send("initialize", {
     protocolVersion: MCP_PROTOCOL_VERSION,
     capabilities: {},
-    clientInfo: { name: "Haxford-Agent", version: APP_VERSION },
+    clientInfo: { name: "Haxo-Agent", version: APP_VERSION },
   })
   if (isFailure(initReply)) {
     const message = initReply.error.message

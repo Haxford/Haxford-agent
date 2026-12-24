@@ -259,12 +259,12 @@ describe("isTrustedAction", () => {
 /* -------------------------------------------------------------------------- */
 
 describe("permission.trust in config", () => {
-  // The real ~/.config/haxford/haxford.json is a lower-precedence layer and
+  // The real ~/.config/haxo/haxo.json is a lower-precedence layer and
   // would leak its own trust block into these assertions.
   let oldXdg: string | undefined
   beforeEach(async () => {
     oldXdg = process.env["XDG_CONFIG_HOME"]
-    const empty = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-trust-xdg-${crypto.randomUUID()}`
+    const empty = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-trust-xdg-${crypto.randomUUID()}`
     await Bun.write(`${empty}/.keep`, "")
     process.env["XDG_CONFIG_HOME"] = empty
   })
@@ -274,7 +274,7 @@ describe("permission.trust in config", () => {
   })
 
   async function project(files: Record<string, unknown>): Promise<string> {
-    const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-trust-${crypto.randomUUID()}`
+    const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-trust-${crypto.randomUUID()}`
     for (const [name, body] of Object.entries(files)) {
       await Bun.write(`${dir}/${name}`, JSON.stringify(body, null, 2))
     }
@@ -284,7 +284,7 @@ describe("permission.trust in config", () => {
 
   test("a trust block is parsed out of permission", async () => {
     const dir = await project({
-      "haxford.json": {
+      "haxo.json": {
         permission: {
           bash: { "git *": "allow" },
           trust: { paths: ["src/**"], commands: ["bun test"] },
@@ -301,15 +301,15 @@ describe("permission.trust in config", () => {
 
   test("no trust block leaves trust undefined", async () => {
     const dir = await project({
-      "haxford.json": { permission: { bash: { "git *": "allow" } } },
+      "haxo.json": { permission: { bash: { "git *": "allow" } } },
     })
     expect((await loadConfig(dir)).trust).toBeUndefined()
   })
 
   test("project and local scopes are additive", async () => {
     const dir = await project({
-      "haxford.json": { permission: { trust: { paths: ["src/**"] } } },
-      ".haxford/settings.local.json": {
+      "haxo.json": { permission: { trust: { paths: ["src/**"] } } },
+      ".haxo/settings.local.json": {
         permission: { trust: { paths: ["src/**", "docs/**"], commands: ["ls"] } },
       },
     })
@@ -321,7 +321,7 @@ describe("permission.trust in config", () => {
 
   test("malformed trust entries are dropped, not trusted", async () => {
     const dir = await project({
-      "haxford.json": {
+      "haxo.json": {
         permission: {
           trust: { paths: ["src/**", 42, "", "  "], commands: "bun test" },
         },
@@ -334,7 +334,7 @@ describe("permission.trust in config", () => {
 
   test("a trust block that scopes nothing is treated as absent", async () => {
     const dir = await project({
-      "haxford.json": { permission: { trust: { paths: [] } } },
+      "haxo.json": { permission: { trust: { paths: [] } } },
     })
     expect((await loadConfig(dir)).trust).toBeUndefined()
   })

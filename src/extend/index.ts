@@ -1,5 +1,5 @@
 /**
- * Extensibility: skills, extensions and themes, loaded from `~/.haxford`.
+ * Extensibility: skills, extensions and themes, loaded from `~/.haxo`.
  *
  * This is the wiring layer and the only module a host needs to import. It
  * knows about `src/tools` (to reserve built-in tool ids); the pieces below it
@@ -27,7 +27,7 @@ import { dark, type Theme } from "../tui/theme.ts"
 
 export interface ExtensibilityOptions {
   /**
-   * The `theme` field from the loaded config. `HAXFORD_THEME` still wins over
+   * The `theme` field from the loaded config. `HAXO_THEME` still wins over
    * it — see `activeThemeName`.
    */
   themeName?: string
@@ -166,7 +166,7 @@ export { isLoadableExtension, loadExtensions, resetExtensionGeneration } from ".
 export {
   extendingDocPath,
   extensionsDir,
-  haxfordHome,
+  haxoHome,
   skillsDir,
   themesDir,
 } from "./paths.ts"
@@ -184,7 +184,7 @@ export {
   type ExtensionCommand,
   type ExtensionModule,
   type ExtensionRegistry,
-  type HaxfordExtensionAPI,
+  type HaxoExtensionAPI,
   type MessageHook,
   type StartContext,
   type StartHook,

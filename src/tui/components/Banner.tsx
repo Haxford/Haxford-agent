@@ -27,7 +27,7 @@ export function Banner(): React.ReactElement {
       <Text>
         <Text bold color={theme.accent}>{"║ ║"}</Text>
         <Text>{"  "}</Text>
-        <Text bold color={theme.accent}>{"haxford"}</Text>
+        <Text bold color={theme.accent}>{"haxo"}</Text>
         <Text dimColor>{" v"}{VERSION}</Text>
       </Text>
       <Text>

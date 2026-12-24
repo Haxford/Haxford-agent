@@ -265,7 +265,7 @@ type LoadState =
   | { kind: "ready"; sessions: SessionInfo[] }
   | { kind: "error"; message: string }
 
-export interface HaxfordAppProps {
+export interface HaxoAppProps {
   store: TuiStore
   bridge: ApprovalBridge
   model: string
@@ -382,7 +382,7 @@ interface UiFlags {
   showListing: ListingState
 }
 
-export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
+export function HaxoApp(props: HaxoAppProps): React.ReactElement {
   const {
     store,
     bridge,
@@ -687,8 +687,8 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           }
           const title = skills ? "skills" : "agents"
           const empty = skills
-            ? "none yet — add ~/.haxford/skills/<name>/SKILL.md; see ~/.haxford/EXTENDING.md"
-            : "none yet — add ~/.haxford/agents/<name>.md; see ~/.haxford/EXTENDING.md"
+            ? "none yet — add ~/.haxo/skills/<name>/SKILL.md; see ~/.haxo/EXTENDING.md"
+            : "none yet — add ~/.haxo/agents/<name>.md; see ~/.haxo/EXTENDING.md"
           setUi((u) => ({
             ...u,
             showHelp: false,
@@ -769,7 +769,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   /**
    * Resume a session, and refuse to do it silently.
    *
-   * Hosts guard `onResumeSession` (haxford's returns early when a run is still
+   * Hosts guard `onResumeSession` (haxo's returns early when a run is still
    * in flight, and again when the session id no longer resolves on disk). Both
    * guards are `return` with no output, so from the user's seat the picker just
    * closed and nothing happened — which is what "/sessions is broken" looks

@@ -10,7 +10,7 @@
 import { extendingDocPath } from "../extend/paths.ts"
 import { listSkills, type SkillSummary } from "../extend/skills.ts"
 
-const IDENTITY = `You are haxford, an interactive CLI coding agent. You help with software
+const IDENTITY = `You are haxo, an interactive CLI coding agent. You help with software
 engineering tasks in the user's terminal.
 
 Behavior:

@@ -38,13 +38,14 @@ export interface StreamLike {
  *   - not a TTY: the output is a pipe or a file, and escapes are corruption
  *   - `TERM=dumb`: the caller has said the receiver parses nothing
  *
- * `HAXFORD_NO_SYNC=1` is the escape hatch for a terminal that mishandles it.
+ * `HAXO_NO_SYNC=1` is the escape hatch for a terminal that mishandles it.
  */
 export function synchronizedOutputEnabled(
   env: Record<string, string | undefined>,
   stream: Pick<StreamLike, "isTTY">,
 ): boolean {
-  const off = env["HAXFORD_NO_SYNC"]
+  // HAXFORD_NO_SYNC is the pre-rebrand spelling, still honored.
+  const off = env["HAXO_NO_SYNC"] ?? env["HAXFORD_NO_SYNC"]
   if (off !== undefined && off !== "" && off !== "0") return false
   if (env["TERM"] === "dumb") return false
   return stream.isTTY === true

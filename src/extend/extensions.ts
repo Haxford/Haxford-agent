@@ -1,8 +1,8 @@
 /**
  * The extension loader.
  *
- * `~/.haxford/extensions/*.ts` — a flat directory of modules, each default-
- * exporting `(haxford) => void`, imported in filename order so authors can
+ * `~/.haxo/extensions/*.ts` — a flat directory of modules, each default-
+ * exporting `(haxo) => void`, imported in filename order so authors can
  * control sequence with a numeric prefix. Bun imports TypeScript natively, so
  * there is no build step between writing an extension and running it.
  *
@@ -22,7 +22,7 @@ import type { ExtensionRegistry } from "./registry.ts"
 const LOADABLE = [".ts", ".mts", ".js", ".mjs"]
 
 /** Prefix of the shadow copies made to defeat the module cache. See `shadow`. */
-const SHADOW_PREFIX = ".haxford-reload-"
+const SHADOW_PREFIX = ".haxo-reload-"
 
 export interface ExtensionLoadResult {
   /** Basenames that loaded and ran their default export without throwing. */
@@ -120,7 +120,7 @@ export async function loadExtensions(
       const entry = mod.default
       if (typeof entry !== "function") {
         result.errors.push(
-          `${file}: no default export — an extension must export default function (haxford) { … }`,
+          `${file}: no default export — an extension must export default function (haxo) { … }`,
         )
         continue
       }

@@ -4,7 +4,7 @@ import { render } from "ink-testing-library"
 import React from "react"
 
 import type { Message, ToolPart } from "../src/types/message.ts"
-import { HaxfordApp } from "../src/tui/app.tsx"
+import { HaxoApp } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import {
   COLLAPSED_PREVIEW_LINES,
@@ -211,7 +211,7 @@ describe("ctrl+o in the app", () => {
   function mount(): { store: TuiStore; inst: ReturnType<typeof render> } {
     const store = createTuiStore([])
     const inst = render(
-      React.createElement(HaxfordApp, {
+      React.createElement(HaxoApp, {
         store,
         bridge: createApprovalBridge(),
         model: "mock/demo",
@@ -351,7 +351,7 @@ describe("assistant prose is markdown; the user's is not", () => {
 describe("an unknown slash command never pollutes the transcript", () => {
   function mount(store: TuiStore, prompts: string[]): { inst: ReturnType<typeof render> } {
     const inst = render(
-      React.createElement(HaxfordApp, {
+      React.createElement(HaxoApp, {
         store,
         bridge: createApprovalBridge(),
         model: "mock/demo",

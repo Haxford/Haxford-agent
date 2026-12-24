@@ -8,7 +8,7 @@ import { redactSecrets } from "../config/secrets.ts"
 import { extensionRegistry } from "../extend/registry.ts"
 import type { Mode } from "../permission/engine.ts"
 import { resolveModel } from "../providers/index.ts"
-import type { HaxfordConfig } from "../types/config.ts"
+import type { HaxoConfig } from "../types/config.ts"
 import type { AgentEvent, LoopEndReason } from "../types/events.ts"
 import type {
   Message,
@@ -63,7 +63,7 @@ export interface AgentLoopInput {
   model: string
   /** Tools the model may call. Omit for a text-only turn. */
   tools?: Tool[]
-  config?: HaxfordConfig
+  config?: HaxoConfig
   abort?: AbortSignal
   /** Project instructions (e.g. AGENTS.md) appended to the system prompt. */
   projectInstructions?: string
@@ -189,7 +189,7 @@ function toTokenUsage(usage: {
  *
  * Redacted at the point of creation rather than at each of the half-dozen
  * places the result lands. A provider error is the one string in the loop
- * built from data haxford did not author: `.message` can quote a rejected
+ * built from data haxo did not author: `.message` can quote a rejected
  * request back at you, and the `JSON.stringify` branch below serialises
  * *every* enumerable property of whatever was thrown — which for a gateway
  * that attaches its request to the error means the `authorization` header
@@ -273,7 +273,7 @@ function buildToolSet(tools: Tool[], ctx: ToolContext): ToolSet {
 export interface SubagentContext {
   /** "provider/model" the parent loop is running. */
   model: string
-  config?: HaxfordConfig
+  config?: HaxoConfig
   /** The parent's tool list; task removes itself from it to prevent nesting. */
   tools: Tool[]
   /**
@@ -395,7 +395,7 @@ export async function compactConversation(input: {
   history: Message[]
   model: string
   cwd: string
-  config?: HaxfordConfig
+  config?: HaxoConfig
   projectInstructions?: string
   /** Transient-failure policy for the summarization call. */
   retry?: RetryPolicy

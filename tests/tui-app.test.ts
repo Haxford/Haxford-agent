@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import React from "react"
 
 import type { SessionInfo } from "../src/types/session.ts"
-import { HaxfordApp, HELP_TEXT, isExactCommandMatch, parseSlashCommand, type SlashAction } from "../src/tui/app.tsx"
+import { HaxoApp, HELP_TEXT, isExactCommandMatch, parseSlashCommand, type SlashAction } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { Composer, type ComposerHandle } from "../src/tui/components/Composer.tsx"
 import { ConnectDialog } from "../src/tui/components/ConnectDialog.tsx"
@@ -39,7 +39,7 @@ function mount(overrides: {
   } = {
     abort: 0, model: [], mode: [], compact: 0, prompts: [], newSessions: 0,
   }
-  const element = (model: string) => React.createElement(HaxfordApp, {
+  const element = (model: string) => React.createElement(HaxoApp, {
     store,
     bridge,
     model,
@@ -61,7 +61,7 @@ function mount(overrides: {
   return { store, bridge, inst, calls, element }
 }
 
-describe("HaxfordApp rendering + app-level input", () => {
+describe("HaxoApp rendering + app-level input", () => {
   test("a fresh install tips the user toward /connect; a chosen model clears it", () => {
     // Without a host connect hook the guided flow cannot run — the tip is the
     // fallback.
@@ -109,14 +109,14 @@ describe("HaxfordApp rendering + app-level input", () => {
     const { inst } = mount()
     const frame = inst.lastFrame() ?? ""
     // Header: H glyph, name+version, the three shortcuts, the two keys.
-    expect(frame).toContain("haxford v")
+    expect(frame).toContain("haxo v")
     expect(frame).toContain("\u2560\u2550\u2563") // ╠═╣ crossbar
     expect(frame).toContain("esc interrupt")
     expect(frame).toContain("/model")
     expect(frame).toContain("/sessions")
     expect(frame).toContain("/help")
     // The permanent extension path is gone from the header.
-    expect(frame).not.toContain("~/.haxford/EXTENDING.md")
+    expect(frame).not.toContain("~/.haxo/EXTENDING.md")
     // Footer: what is answering.
     expect(frame).toContain("demo")
     // No ASCII art: the wordmark line is plain text.
@@ -374,7 +374,7 @@ describe("unknown slash commands", () => {
   })
 })
 
-describe("HaxfordApp /help listing", () => {
+describe("HaxoApp /help listing", () => {
   test("HELP_TEXT lists all eight commands", () => {
     for (const cmd of ["/help", "/model", "/sessions", "/compact", "/init", "/mode", "/clear", "/exit"]) {
       expect(HELP_TEXT).toContain(cmd)

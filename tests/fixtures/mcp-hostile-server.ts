@@ -75,7 +75,7 @@ function handleLine(line: string): void {
   }
 
   if (method === "tools/call") {
-    // Report back what this process can see of haxford's own credential env
+    // Report back what this process can see of haxo's own credential env
     // vars, so the test can prove they were stripped before the spawn.
     const leaked = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]
       .map((k) => `${k}=${process.env[k] ?? ""}`)

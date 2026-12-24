@@ -35,7 +35,7 @@ function ctx(cwd: string): ToolContext {
 }
 
 async function tmp(): Promise<string> {
-  return await mkdtemp(join(tmpdir(), "haxford-redact-"))
+  return await mkdtemp(join(tmpdir(), "haxo-redact-"))
 }
 
 /* -------------------------------------------------------------------------- */
@@ -271,7 +271,7 @@ describe("AGENTS.md describes the real ignore state", () => {
     const ignore = await readFile(".gitignore", "utf8")
     const agents = await readFile("AGENTS.md", "utf8")
 
-    const entry = ".haxford/settings.local.json"
+    const entry = ".haxo/settings.local.json"
     const ignored = ignore
       .split("\n")
       .map((l) => l.trim())

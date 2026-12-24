@@ -96,7 +96,7 @@ Usage:
       }
 
       // Mask credentials before the text goes anywhere. Reading
-      // `~/.config/haxford/haxford.json`, an `.env`, or a stray auth store
+      // `~/.config/haxo/haxo.json`, an `.env`, or a stray auth store
       // otherwise puts a live key into the model's context AND the session
       // JSONL on disk — bash output has been masked since the beginning, and
       // a file read is the same leak by a quieter route.

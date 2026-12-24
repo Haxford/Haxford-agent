@@ -375,7 +375,7 @@ export function opencodeAuthPath(): string {
  * Read an API key for `provider` out of opencode's credential store.
  *
  * A read-only convenience bridge: if the user already keeps their keys in
- * opencode, haxford can use them rather than making them configure the same
+ * opencode, haxo can use them rather than making them configure the same
  * secrets twice. We never write to this file and never migrate it.
  *
  * The file maps a provider id to an entry; only `{ type: "api", key }` entries

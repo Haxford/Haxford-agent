@@ -1,7 +1,7 @@
 /**
  * `/skills` and `/agents`: the discoverability listings.
  *
- * These commands exist so a user can answer "what did haxford actually load,
+ * These commands exist so a user can answer "what did haxo actually load,
  * and where is the file" without leaving the TUI, so the tests assert what
  * reaches the screen — name, description, source directory, and the empty
  * state that tells a new user where to put their first one.
@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
 
-import { HaxfordApp, NO_ARG_COMMANDS, parseSlashCommand } from "../src/tui/app.tsx"
+import { HaxoApp, NO_ARG_COMMANDS, parseSlashCommand } from "../src/tui/app.tsx"
 import { createApprovalBridge } from "../src/tui/approval.ts"
 import { COMMANDS, HelpPanel, KEYBINDINGS } from "../src/tui/components/HelpPanel.tsx"
 import { ListingPanel, type ListingRow } from "../src/tui/components/ListingPanel.tsx"
@@ -31,7 +31,7 @@ function mount(
   const store = createTuiStore([])
   const bridge = createApprovalBridge()
   const inst = renderFixed(
-    React.createElement(HaxfordApp, {
+    React.createElement(HaxoApp, {
       store,
       bridge,
       model: "mock/demo",
@@ -103,6 +103,14 @@ describe("/skills and /agents are registered commands", () => {
     expect(RESERVED_COMMANDS).toContain("agents")
   })
 
+  test("short terminals keep every command and key visible above the composer", () => {
+    const inst = renderFixed(React.createElement(HelpPanel), { columns: 60, rows: 18 })
+    const frame = inst.lastFrame() ?? ""
+    for (const row of [...COMMANDS, ...KEYBINDINGS]) expect(frame).toContain(row.command)
+    expect(frame.split("\n").length).toBeLessThanOrEqual(10)
+    inst.unmount()
+  })
+
   test("the help panel still fits 80 columns with the new rows", () => {
     const inst = renderFixed(React.createElement(HelpPanel), { columns: 80 })
     const lines = (inst.lastFrame() ?? "").split("\n")
@@ -125,8 +133,8 @@ describe("ListingPanel", () => {
       React.createElement(ListingPanel, {
         title: "skills",
         rows: [
-          { name: "release", description: "Cut a release.", source: "~/.haxford/skills/release" },
-          { name: "review", description: "Review a diff.", source: "./.haxford/skills/review" },
+          { name: "release", description: "Cut a release.", source: "~/.haxo/skills/release" },
+          { name: "review", description: "Review a diff.", source: "./.haxo/skills/review" },
         ],
         empty: "none yet",
       }),
@@ -135,9 +143,9 @@ describe("ListingPanel", () => {
     expect(frame).toContain("skills")
     expect(frame).toContain("release")
     expect(frame).toContain("Cut a release.")
-    expect(frame).toContain("~/.haxford/skills/release")
+    expect(frame).toContain("~/.haxo/skills/release")
     expect(frame).toContain("review")
-    expect(frame).toContain("./.haxford/skills/review")
+    expect(frame).toContain("./.haxo/skills/review")
   })
 
   test("the empty state names where to put the first one", () => {
@@ -145,7 +153,7 @@ describe("ListingPanel", () => {
       React.createElement(ListingPanel, {
         title: "skills",
         rows: [],
-        empty: "none yet — see ~/.haxford/EXTENDING.md",
+        empty: "none yet — see ~/.haxo/EXTENDING.md",
       }),
     )
     const frame = inst.lastFrame() ?? ""
@@ -176,9 +184,9 @@ describe("ListingPanel", () => {
           {
             name: "verylongskillnamethatkeepsgoing",
             description: "d".repeat(400),
-            source: `~/.haxford/skills/${"deep/".repeat(80)}`,
+            source: `~/.haxo/skills/${"deep/".repeat(80)}`,
           },
-          { name: "short", description: "fine", source: "~/.haxford/skills/short" },
+          { name: "short", description: "fine", source: "~/.haxo/skills/short" },
         ],
         empty: "none",
       }),
@@ -201,14 +209,14 @@ describe("/skills end to end", () => {
   test("lists what the host reports, with its source directory", async () => {
     const { inst } = mount({
       listSkills: () => [
-        { name: "release", description: "Cut a release.", source: "~/.haxford/skills/release" },
+        { name: "release", description: "Cut a release.", source: "~/.haxo/skills/release" },
       ],
     })
     await run(inst, "/skills")
     const frame = inst.lastFrame() ?? ""
     expect(frame).toContain("release")
     expect(frame).toContain("Cut a release.")
-    expect(frame).toContain("~/.haxford/skills/release")
+    expect(frame).toContain("~/.haxo/skills/release")
   })
 
   test("an empty index points at EXTENDING.md rather than showing nothing", async () => {
@@ -223,7 +231,7 @@ describe("/skills end to end", () => {
     const { inst } = mount({
       listSkills: async () => {
         await flush(10)
-        return [{ name: "later", description: "arrived late", source: "~/.haxford/skills/later" }]
+        return [{ name: "later", description: "arrived late", source: "~/.haxo/skills/later" }]
       },
     })
     await run(inst, "/skills")
@@ -266,8 +274,8 @@ describe("/agents end to end", () => {
   test("lists named agents with their description and origin", async () => {
     const { inst } = mount({
       listAgents: () => [
-        { name: "reviewer", description: "Read-only reviewer.", source: "~/.haxford/agents (global)" },
-        { name: "local", description: "Project one.", source: "./.haxford/agents (project)" },
+        { name: "reviewer", description: "Read-only reviewer.", source: "~/.haxo/agents (global)" },
+        { name: "local", description: "Project one.", source: "./.haxo/agents (project)" },
       ],
     })
     await run(inst, "/agents")

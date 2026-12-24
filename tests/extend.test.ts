@@ -37,15 +37,15 @@ let oldTheme: string | undefined
 let oldAgentSkills: string | undefined
 
 beforeEach(async () => {
-  home = path.join(TMP, `haxford-ext-${crypto.randomUUID()}`)
-  oldHome = process.env["HAXFORD_HOME"]
-  oldTheme = process.env["HAXFORD_THEME"]
+  home = path.join(TMP, `haxo-ext-${crypto.randomUUID()}`)
+  oldHome = process.env["HAXO_HOME"]
+  oldTheme = process.env["HAXO_THEME"]
   oldAgentSkills = process.env["AGENT_SKILLS_HOME"]
-  process.env["HAXFORD_HOME"] = home
+  process.env["HAXO_HOME"] = home
   // The cross-harness root (~/.agents/skills) is ambient: whatever the host
   // machine has installed must not reach these tests.
   process.env["AGENT_SKILLS_HOME"] = path.join(home, "agents-skills")
-  delete process.env["HAXFORD_THEME"]
+  delete process.env["HAXO_THEME"]
   await Bun.write(path.join(home, ".keep"), "")
 })
 
@@ -54,10 +54,10 @@ afterEach(async () => {
   // test's extensions would still be registered during the next one.
   extensionRegistry().clear()
   clearSkills()
-  if (oldHome === undefined) delete process.env["HAXFORD_HOME"]
-  else process.env["HAXFORD_HOME"] = oldHome
-  if (oldTheme === undefined) delete process.env["HAXFORD_THEME"]
-  else process.env["HAXFORD_THEME"] = oldTheme
+  if (oldHome === undefined) delete process.env["HAXO_HOME"]
+  else process.env["HAXO_HOME"] = oldHome
+  if (oldTheme === undefined) delete process.env["HAXO_THEME"]
+  else process.env["HAXO_THEME"] = oldTheme
   if (oldAgentSkills === undefined) delete process.env["AGENT_SKILLS_HOME"]
   else process.env["AGENT_SKILLS_HOME"] = oldAgentSkills
   await rm(home, { recursive: true, force: true })
@@ -78,14 +78,14 @@ async function extension(name: string, source: string): Promise<string> {
 }
 
 /** Order log shared with dynamically imported extension files. */
-interface OrderGlobal { __haxfordOrder?: string[] }
+interface OrderGlobal { __haxoOrder?: string[] }
 function order(): string[] {
   const g = globalThis as OrderGlobal
-  g.__haxfordOrder ??= []
-  return g.__haxfordOrder
+  g.__haxoOrder ??= []
+  return g.__haxoOrder
 }
 function resetOrder(): void {
-  ;(globalThis as OrderGlobal).__haxfordOrder = []
+  ;(globalThis as OrderGlobal).__haxoOrder = []
 }
 
 function message(text: string): Message {
@@ -321,8 +321,8 @@ describe("extension loading", () => {
 
   test("extensions load in filename order", async () => {
     resetOrder()
-    await extension("20-second.ts", `export default function () { globalThis.__haxfordOrder.push("second") }`)
-    await extension("10-first.ts", `export default function () { globalThis.__haxfordOrder.push("first") }`)
+    await extension("20-second.ts", `export default function () { globalThis.__haxoOrder.push("second") }`)
+    await extension("10-first.ts", `export default function () { globalThis.__haxoOrder.push("first") }`)
 
     const result = await loadExtensions(extensionRegistry(), path.join(home, "extensions"))
     expect(result.loaded).toEqual(["10-first.ts", "20-second.ts"])
@@ -331,10 +331,10 @@ describe("extension loading", () => {
 
   test("dotfiles, underscore files and .d.ts are not loaded", async () => {
     resetOrder()
-    await extension(".hidden.ts", `export default function () { globalThis.__haxfordOrder.push("hidden") }`)
-    await extension("_partial.ts", `export default function () { globalThis.__haxfordOrder.push("partial") }`)
+    await extension(".hidden.ts", `export default function () { globalThis.__haxoOrder.push("hidden") }`)
+    await extension("_partial.ts", `export default function () { globalThis.__haxoOrder.push("partial") }`)
     await extension("types.d.ts", `export type X = 1`)
-    await extension("real.ts", `export default function () { globalThis.__haxfordOrder.push("real") }`)
+    await extension("real.ts", `export default function () { globalThis.__haxoOrder.push("real") }`)
 
     const result = await loadExtensions(extensionRegistry(), path.join(home, "extensions"))
     expect(result.loaded).toEqual(["real.ts"])
@@ -357,13 +357,13 @@ describe("lifecycle hooks", () => {
     await extension(
       "10-a.ts",
       `export default function (h) {
-         h.onMessage(() => { globalThis.__haxfordOrder.push("a1") })
-         h.onMessage(() => { globalThis.__haxfordOrder.push("a2") })
+         h.onMessage(() => { globalThis.__haxoOrder.push("a1") })
+         h.onMessage(() => { globalThis.__haxoOrder.push("a2") })
        }`,
     )
     await extension(
       "20-b.ts",
-      `export default function (h) { h.onMessage(() => { globalThis.__haxfordOrder.push("b1") }) }`,
+      `export default function (h) { h.onMessage(() => { globalThis.__haxoOrder.push("b1") }) }`,
     )
     await loadExtensions(extensionRegistry(), path.join(home, "extensions"))
 
@@ -449,7 +449,7 @@ describe("bad extensions are isolated", () => {
   test("one that throws on import does not stop the others", async () => {
     resetOrder()
     await extension("10-explodes.ts", `throw new Error("kaboom at import")`)
-    await extension("20-fine.ts", `export default function () { globalThis.__haxfordOrder.push("fine") }`)
+    await extension("20-fine.ts", `export default function () { globalThis.__haxoOrder.push("fine") }`)
 
     const result = await loadExtensions(extensionRegistry(), path.join(home, "extensions"))
 
@@ -463,7 +463,7 @@ describe("bad extensions are isolated", () => {
   test("one that throws while registering does not stop the others", async () => {
     resetOrder()
     await extension("10-throws.ts", `export default function () { throw new Error("bad setup") }`)
-    await extension("20-fine.ts", `export default function () { globalThis.__haxfordOrder.push("fine") }`)
+    await extension("20-fine.ts", `export default function () { globalThis.__haxoOrder.push("fine") }`)
 
     const result = await loadExtensions(extensionRegistry(), path.join(home, "extensions"))
     expect(result.loaded).toEqual(["20-fine.ts"])
@@ -477,7 +477,7 @@ describe("bad extensions are isolated", () => {
 
     expect(result.loaded).toEqual([])
     expect(result.errors[0]).toContain("no default export")
-    expect(result.errors[0]).toContain("export default function (haxford)")
+    expect(result.errors[0]).toContain("export default function (haxo)")
   })
 
   test("a syntax error is reported rather than crashing the load", async () => {
@@ -677,7 +677,7 @@ describe("cross-harness skill scan (~/.agents/skills)", () => {
   let agentsHome: string
 
   beforeEach(async () => {
-    agentsHome = path.join(TMP, `haxford-agents-${crypto.randomUUID()}`)
+    agentsHome = path.join(TMP, `haxo-agents-${crypto.randomUUID()}`)
     oldAgents = process.env["AGENT_SKILLS_HOME"]
     process.env["AGENT_SKILLS_HOME"] = agentsHome
     await Bun.write(path.join(agentsHome, ".keep"), "")

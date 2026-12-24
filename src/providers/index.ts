@@ -1,7 +1,7 @@
 import { createAnthropic } from "@ai-sdk/anthropic"
 import { createOpenAI } from "@ai-sdk/openai"
 import type { LanguageModel } from "ai"
-import type { HaxfordConfig } from "../types/config.ts"
+import type { HaxoConfig } from "../types/config.ts"
 import { attributionHeaders } from "./attribution.ts"
 import {
   codexAccessToken,
@@ -11,7 +11,7 @@ import {
 } from "./auth.ts"
 
 /**
- * How haxford identifies itself to providers. Re-exported so consumers can
+ * How haxo identifies itself to providers. Re-exported so consumers can
  * import provider-facing identity from one place (the TUI banner shares
  * APP_VERSION with it).
  */
@@ -372,7 +372,7 @@ const PROVIDERS: Record<string, ProviderDef> = {
     baseURL: "https://chatgpt.com/backend-api/codex",
     api: "responses",
     headers: {
-      originator: "haxford",
+      originator: "haxo",
       "OpenAI-Beta": "responses=experimental",
     },
     // Synchronous (resolveModel cannot await) but self-healing: a stale token
@@ -452,7 +452,7 @@ function opencodeFallback(provider: string): string | undefined {
 function credentialOf(
   def: ProviderDef,
   provider: string,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): Promise<string | undefined> | string | undefined {
   const override = config?.providers?.[provider]?.apiKey?.trim()
   if (override) return override
@@ -478,7 +478,7 @@ function construct(
   provider: string,
   modelID: string,
   apiKey: string,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): LanguageModel {
   const override = config?.providers?.[provider]
   const baseURL =
@@ -541,7 +541,7 @@ function defFor(spec: string): { def: ProviderDef; provider: string; modelID: st
  */
 export function resolveModel(
   spec: string,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): LanguageModel {
   const { def, provider, modelID } = defFor(spec)
 
@@ -560,7 +560,7 @@ export function resolveModel(
 /** As `resolveModel`, but awaits providers with async credential lookup. */
 export async function resolveModelAsync(
   spec: string,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): Promise<LanguageModel> {
   const { def, provider, modelID } = defFor(spec)
 
@@ -576,7 +576,8 @@ export async function resolveModelAsync(
  * the choice is remembered per project by the host.
  */
 export function defaultModelSpec(): string | undefined {
-  return env("HAXFORD_MODEL")
+  // The pre-rebrand variable still works so existing shells keep working.
+  return env("HAXO_MODEL") ?? env("HAXFORD_MODEL")
 }
 
 /* -------------------------------------------------------------------------- */
@@ -587,7 +588,7 @@ export function defaultModelSpec(): string | undefined {
 function hasCredential(
   provider: string,
   def: ProviderDef,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): boolean {
   try {
     const credential = credentialOf(def, provider, config)
@@ -610,7 +611,7 @@ function hasCredential(
 function isAvailable(
   provider: string,
   def: ProviderDef,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): boolean {
   if (!hasCredential(provider, def, config)) return false
   const { probe, probeTarget } = def
@@ -627,7 +628,7 @@ function isAvailable(
 async function isAvailableAsync(
   provider: string,
   def: ProviderDef,
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): Promise<boolean> {
   if (!hasCredential(provider, def, config)) return false
   const { probe, probeTarget } = def
@@ -651,7 +652,7 @@ interface ProviderModels {
   models: string[]
 }
 
-function providerModels(config?: HaxfordConfig): ProviderModels[] {
+function providerModels(config?: HaxoConfig): ProviderModels[] {
   const groups: ProviderModels[] = []
 
   for (const [provider, def] of Object.entries(PROVIDERS)) {
@@ -697,7 +698,7 @@ function assemble(
  * by a local server (ollama) can only be confirmed by asking, and this sync
  * form reports them unavailable until a probe has come back.
  */
-export function listKnownModels(config?: HaxfordConfig): KnownModel[] {
+export function listKnownModels(config?: HaxoConfig): KnownModel[] {
   return assemble(
     providerModels(config).map((group) => ({
       group,
@@ -710,7 +711,7 @@ export function listKnownModels(config?: HaxfordConfig): KnownModel[] {
 
 /** As `listKnownModels`, but waits for reachability probes to settle. */
 export async function listKnownModelsAsync(
-  config?: HaxfordConfig,
+  config?: HaxoConfig,
 ): Promise<KnownModel[]> {
   const resolved = await Promise.all(
     providerModels(config).map(async (group) => ({

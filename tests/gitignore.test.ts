@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { isIgnored, parseGitignore, readGitignores } from "../src/tools/shared.ts"
 
 async function tmpdir(): Promise<string> {
-  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxford-git-${crypto.randomUUID()}`
+  const dir = `${process.env["TMPDIR"] ?? "/tmp"}/haxo-git-${crypto.randomUUID()}`
   await Bun.write(`${dir}/.keep`, "")
   return dir
 }
