@@ -6,6 +6,7 @@ import {
   cursorVisualPosition,
   deleteBackward,
   insertText,
+  sanitizeInput,
   moveCursorLeft,
   moveCursorRight,
   moveCursorVertical,
@@ -263,7 +264,7 @@ export function Composer({
     // stray character into the buffer.
     if (key.tab || key.escape || key.ctrl || key.meta) return
 
-    if (input.length > 0) applyEdit(insertText(current, input))
+    if (input.length > 0) applyEdit(insertText(current, sanitizeInput(input)))
   })
 
   // The prompt glyph carries the mode. It is the single accented mark in the

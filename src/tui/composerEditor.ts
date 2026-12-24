@@ -20,6 +20,31 @@ function toChars(value: string): string[] {
   return Array.from(value)
 }
 
+/**
+ * Strip terminal control sequences from raw input before it can land in the
+ * buffer. Text does not reach the editor only from typing: clipboard managers
+ * and terminal multiplexers paste mode-toggle sequences (bracketed paste
+ * `2004~`, the kitty keyboard protocol's `…u` forms, focus reporting), and
+ * external senders write straight into the pty. Ink's key parser consumes the
+ * ESC byte but leaves the payload — a paste of `[?0u` otherwise lands in the
+ * prompt as literal text.
+ *
+ * Kept narrow on purpose: printable text, newlines and emoji pass through
+ * untouched; only ESC-led sequences are removed.
+ */
+export function sanitizeInput(text: string): string {
+  return (
+    text
+      // OSC: ESC ] … BEL or ESC \ (window titles, clipboard writes).
+      .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
+      // CSI, including the private-mode forms: ESC [ [?0-9;]* final byte.
+      .replace(/\x1b\[[?0-9;]*[A-Za-z]/g, "")
+      // Any other ESC-led two-byte sequence, and a bare trailing ESC.
+      .replace(/\x1b[^[]/g, "")
+      .replace(/\x1b$/, "")
+  )
+}
+
 /** Insert `text` at the cursor, moving the cursor past what was inserted. */
 export function insertText(state: EditorState, text: string): EditorState {
   if (text.length === 0) return state
