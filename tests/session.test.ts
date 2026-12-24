@@ -4,6 +4,7 @@ import path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 
 import type { Message } from "../src/types/message.ts"
+import { COMPACTION_MARKER } from "../src/agent/context.ts"
 import {
   appendMessage,
   createSession,
@@ -72,6 +73,21 @@ describe("session store", () => {
     expect((history[0]?.parts[0] as { text: string }).text).toBe("hello")
     expect(history[1]?.id).toBe("m2")
     expect(history[1]?.role).toBe("assistant")
+  })
+
+  test("a compaction summary truncates replay of everything before it", async () => {
+    const info = await createSession(directory)
+    await appendMessage(directory, info.id, msg(info.id, "old-1", "before compaction"))
+    await appendMessage(directory, info.id, msg(info.id, "old-2", "also before", "assistant"))
+    await appendMessage(
+      directory,
+      info.id,
+      msg(info.id, "summary", `${COMPACTION_MARKER}\n\ncondensed history`, "user"),
+    )
+    await appendMessage(directory, info.id, msg(info.id, "new-1", "after compaction"))
+
+    const history = await loadHistory(directory, info.id)
+    expect(history.map((m) => m.id)).toEqual(["summary", "new-1"])
   })
 
   test("dedupe by message id keeps last version", async () => {

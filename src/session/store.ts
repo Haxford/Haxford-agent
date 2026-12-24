@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs"
 import path from "node:path"
 
 import { redactSecrets } from "../config/secrets.ts"
+import { COMPACTION_MARKER } from "../agent/context.ts"
 import type { Message, Part } from "../types/message.ts"
 import type { SessionInfo } from "../types/session.ts"
 import {
@@ -200,6 +201,14 @@ export async function loadHistory(
     // Every consumer maps over `parts` — `forkSession` does it directly —
     // so admitting one turns a corrupt transcript into a crash on resume.
     if (!Array.isArray(msg.parts)) continue
+    if (msg.parts.some((p) => p.type === "text" && p.text.startsWith(COMPACTION_MARKER))) {
+      // The loop's contract (see maybeCompact): everything a compaction
+      // summary replaces is gone for good — replay restarts at the summary.
+      // The pre-compaction lines stay on disk (append-only), but never come
+      // back into context, on resume or fork.
+      byId.clear()
+      order.length = 0
+    }
     if (!byId.has(msg.id)) order.push(msg.id)
     byId.set(msg.id, msg)
   }

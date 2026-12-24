@@ -3,6 +3,7 @@ import { runAgentLoop } from "../src/agent/loop.ts"
 import { createAskHandler, isReadOnlyCommand } from "../src/permission/engine.ts"
 import { allTools } from "../src/tools/index.ts"
 import type { PermissionRequest } from "../src/types/tool.ts"
+import type { Message } from "../src/types/message.ts"
 
 const req = (tool: string, subject: string): PermissionRequest => ({
   tool, title: subject, sessionID: "s",
@@ -183,6 +184,87 @@ describe("subagent permission inheritance", () => {
       expect(await Bun.file(target).exists()).toBe(true)
     } finally {
       await Bun.file(target).delete().catch(() => {})
+    }
+  })
+})
+
+describe("compaction across prompts", () => {
+  test("a compacted history is not re-compacted on the next prompt", async () => {
+    let call = 0
+    const markers: string[] = []
+    const server = Bun.serve({
+      port: 0,
+      async fetch(request) {
+        const payload = (await request.json()) as { messages?: unknown[] }
+        const body = JSON.stringify(payload?.messages ?? [])
+        call++
+        return new Response(
+          sse(
+            body.includes("compacting a coding session")
+              ? [start(`c${call}`), ...say("condensed: the work so far")]
+              : [start(`r${call}`), ...say("done")],
+          ),
+          { headers: { "content-type": "text/event-stream" } },
+        )
+      },
+    })
+
+    const big = "x".repeat(200_000)
+    const filler = (i: number): Message => ({
+      id: `h${i}`,
+      sessionID: "s",
+      role: "user",
+      parts: [{ id: `h${i}-p`, type: "text", text: big }],
+      time: { created: Date.now() },
+    })
+
+    const run = async (history: Message[]): Promise<Message[]> => {
+      // The host's exact replay bookkeeping: seeded from the incoming
+      // history (loadHistory), replace by id, append new, and drop
+      // everything a compaction summary replaces.
+      let hist: Message[] = [...history]
+      const gen = runAgentLoop({
+        sessionID: "s",
+        agent: "build",
+        cwd: "/tmp",
+        userText: "next",
+        history,
+        model: "anthropic/claude-sonnet-5",
+        tools: allTools(),
+        retry: { maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 10 },
+        askPermission: createAskHandler({ mode: "build", onAsk: () => "deny" }),
+        config: { maxTurns: 6, providers: { anthropic: { apiKey: "k", baseURL: `http://localhost:${server.port}` } } },
+      })
+      let step = await gen.next()
+      while (!step.done) {
+        const event = step.value as { type: string; message?: Message }
+        if (event.type === "message.updated" && event.message) {
+          const marker = event.message.parts.some(
+            (p) => p.type === "text" && p.text.startsWith("[compacted summary"),
+          )
+          if (marker) {
+            markers.push(event.message.id)
+            hist = [event.message]
+          } else {
+            hist = hist.map((m) => (m.id === event.message!.id ? event.message! : m))
+            if (!hist.some((m) => m.id === event.message!.id)) hist.push(event.message)
+          }
+        }
+        step = await gen.next()
+      }
+      return hist
+    }
+
+    try {
+      let hist = await run([1, 2, 3, 4, 5].map((_, i) => filler(i)))
+      // Run 1: an over-window history compacts exactly once.
+      expect(markers).toHaveLength(1)
+      hist = await run(hist)
+      // Run 2 on the compacted history must not pay for another summary.
+      expect(markers).toHaveLength(1)
+      expect(hist.some((m) => m.parts.some((p) => p.type === "text" && p.text.startsWith("[compacted summary")))).toBe(true)
+    } finally {
+      server.stop(true)
     }
   })
 })

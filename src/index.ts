@@ -14,7 +14,7 @@ import path from "node:path"
 import React from "react"
 
 import { compactConversation, runAgentLoop } from "./agent/loop.ts"
-import { contextLimit } from "./agent/context.ts"
+import { COMPACTION_MARKER, contextLimit } from "./agent/context.ts"
 import {
   ensureBuiltinAgents,
   getAgents,
@@ -356,9 +356,18 @@ async function runTui(
           // summary (role user, synthetic) — appendMessage dedupes by id.
           if (event.type === "message.updated") {
             await appendMessage(cwd, session.id, event.message)
-            history = history.map((m) => (m.id === event.message.id ? event.message : m))
-            if (!history.some((m) => m.id === event.message.id))
-              history.push(event.message)
+            // The compaction summary replaces everything before it in memory
+            // too — the same trim loadHistory applies on resume. Without it
+            // the pressure check re-trips and re-summarizes on every prompt.
+            if (event.message.parts.some(
+              (p) => p.type === "text" && p.text.startsWith(COMPACTION_MARKER),
+            )) {
+              history = [event.message]
+            } else {
+              history = history.map((m) => (m.id === event.message.id ? event.message : m))
+              if (!history.some((m) => m.id === event.message.id))
+                history.push(event.message)
+            }
           }
         }
       } catch (error) {
