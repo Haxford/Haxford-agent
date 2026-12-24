@@ -1,14 +1,14 @@
 # Sessions
 
-haxford persists every session as append-only JSONL under a per-project directory. Sessions resume and fork without rewriting history — a later line with the same message id supersedes the earlier one on load.
+haxo persists every session as append-only JSONL under a per-project directory. Sessions resume and fork without rewriting history — a later line with the same message id supersedes the earlier one on load.
 
 ## Storage layout
 
 The data root resolves in this order:
 
-1. `$HAXFORD_DATA_DIR`
-2. `$XDG_DATA_HOME/haxford`
-3. `~/.local/share/haxford`
+1. `$HAXO_DATA_DIR`
+2. `$XDG_DATA_HOME/haxo`
+3. `~/.local/share/haxo`
 
 Under it:
 
@@ -30,11 +30,11 @@ Three ways to open an existing session:
 
 | Method | What it does |
 |---|---|
-| `haxford -c` / `--continue` | Resume the most recent session for this directory. |
-| `haxford -s <id>` / `--session <id>` | Resume a specific session by id. |
-| `/sessions` (TUI) | Open a picker listing prior sessions for this project, sorted by `time.updated` descending. |
+| `haxo -c` / `--continue` | Resume the most recent session for this directory. |
+| `haxo -s <id>` / `--session <id>` | Resume a specific session by id. |
+| `/sessions` (TUI) | Browse this project’s sessions, newest first. Type part of a title or ID to filter, move with ↑ and ↓, then press Enter to resume or Esc to cancel. |
 
-If `-c` finds no session, or `-s <id>` does not exist, haxford starts a fresh session.
+If `-c` finds no session, or `-s <id>` does not exist, haxo starts a fresh session.
 
 ## Fork
 
@@ -44,7 +44,7 @@ Fork is a programmatic API in `src/session/store.ts` today; there is no `/fork` 
 
 ## Compaction
 
-When the conversation approaches the context window, haxford summarizes everything older than the tail and keeps `[summary, …tail]`. The summary is a synthetic user message whose text starts with `[compacted summary of earlier conversation]`.
+When the conversation approaches the context window, haxo summarizes everything older than the tail and keeps `[summary, …tail]`. The summary is a synthetic user message whose text starts with `[compacted summary of earlier conversation]`.
 
 ### Auto-compaction
 

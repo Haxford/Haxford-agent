@@ -1,6 +1,6 @@
 # Session format
 
-haxford persists sessions as append-only JSONL under a per-project directory. This page specifies the on-disk format; [Sessions](sessions.md) covers resume, fork, and compaction behavior.
+haxo persists sessions as append-only JSONL under a per-project directory. This page specifies the on-disk format; [Sessions](sessions.md) covers resume, fork, and compaction behavior.
 
 ## File layout
 
@@ -10,7 +10,7 @@ haxford persists sessions as append-only JSONL under a per-project directory. Th
 <data root>/projects/<base64url(cwd)>/sessions/<session-id>.todos.json    todo list
 ```
 
-`<data root>` resolves to `$HAXFORD_DATA_DIR`, `$XDG_DATA_HOME/haxford`, or `~/.local/share/haxford`. The project slug is the base64url encoding of the resolved working directory, which keeps sessions per-project.
+`<data root>` resolves to `$HAXO_DATA_DIR`, `$XDG_DATA_HOME/haxo`, or `~/.local/share/haxo`. The project slug is the base64url encoding of the resolved working directory, which keeps sessions per-project.
 
 ## Transcript entries
 
@@ -54,7 +54,7 @@ A per-file promise queue serializes appends so concurrent writes cannot interlea
 | Type | Shape | Notes |
 |---|---|---|
 | `text` | `{id, type, text}` | Prompt or reply text. |
-| `image` | `{id, type, mime, data, source?}` | Base64 image contract; reserved for future use — haxford sends text parts only today. |
+| `image` | `{id, type, mime, data, source?}` | Base64 image contract; reserved for future use — haxo sends text parts only today. |
 | `reasoning` | `{id, type, text}` | Reasoning summaries from thinking models. |
 | `tool` | `{id, type, tool, callID, state}` | One per tool invocation. |
 

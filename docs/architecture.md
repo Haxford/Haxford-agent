@@ -1,6 +1,6 @@
 # Architecture
 
-haxford is a single-process agent loop: assemble system prompt + history + tool schemas → stream from the model → execute tool calls (each gated by the permission engine) → feed results back → repeat until the model stops calling tools. All visible state changes flow through one event stream; the Ink TUI reduces them into render state.
+haxo is a single-process agent loop: assemble system prompt + history + tool schemas → stream from the model → execute tool calls (each gated by the permission engine) → feed results back → repeat until the model stops calling tools. All visible state changes flow through one event stream; the Ink TUI reduces them into render state.
 
 ## Loop → events → store
 
@@ -25,7 +25,7 @@ haxford is a single-process agent loop: assemble system prompt + history + tool 
 │    createTuiStore.dispatch(event)   (src/tui/store.ts)      │
 │           │ useSyncExternalStore                            │
 │           ▼                                                 │
-│    HaxfordApp (src/tui/app.tsx)                             │
+│    HaxoApp (src/tui/app.tsx)                             │
 │      <Static> finalized · <Transcript> live tail            │
 │      <Composer> · <StatusBar>                               │
 └─────────────────────────────────────────────────────────────┘
@@ -49,7 +49,7 @@ The key contracts:
 | `types/message.ts` | `Message`, `Part` (text/reasoning/tool), `TokenUsage` |
 | `types/tool.ts` | `Tool`, `ToolResult`, `ToolContext`, `PermissionRequest`/`Decision` |
 | `types/events.ts` | `AgentEvent`, `LoopEndReason` |
-| `types/config.ts` | `HaxfordConfig`, `PermissionRules`, `PermissionAction` |
+| `types/config.ts` | `HaxoConfig`, `PermissionRules`, `PermissionAction` |
 | `types/session.ts` | `SessionInfo` |
 
 ## Permission gates every tool call
@@ -69,6 +69,9 @@ A tool that fails returns a `ToolResult` describing the failure; only programmer
 | `src/providers/` | AI SDK model/provider resolution and auth. |
 | `src/tools/` | Tool implementations: `read`, `write`, `edit`, `bash`, `glob`, `grep`, `todo` (read+write), `task` (subagent), `webfetch`. Documented in [Tools](tools.md). |
 | `src/permission/` | Permission rule engine and always-allow persistence. |
+| `src/extend/` | Discovery of skills, TypeScript extensions and themes under `~/.haxo`, and the generated `EXTENDING.md`. |
+| `src/mcp/` | MCP client, config loader and tool bridge. The loop does not import it, so a session cannot reach it. |
+| `src/budget/` | Prototype request-budget calculator with unit tests. The loop does not call it yet. |
 | `src/session/` | JSONL session persistence, resume, fork. |
 | `src/tui/` | Ink TUI: transcript, composer, dialogs, slash commands, theme. |
 | `src/index.ts`, `src/config/` | Entrypoint, CLI parsing, config loading. |
@@ -76,17 +79,6 @@ A tool that fails returns a `ToolResult` describing the failure; only programmer
 
 ## Contributing
 
-haxford follows [AGENTS.md](../AGENTS.md) as its convention contract. The short version:
+haxo follows [AGENTS.md](../AGENTS.md) as its convention contract. [Contributing](../CONTRIBUTING.md) covers setup, the checks a change must pass, and how to document one.
 
-- Strict TypeScript: `bun run typecheck` must be clean. Use `import type` for type-only imports, `.ts` extensions in relative imports, and handle `undefined` from index access (`noUncheckedIndexedAccess` is on).
-- Runtime is Bun: prefer `Bun.file`, `Bun.write`, `Bun.spawn` over Node equivalents.
-- Small modules, async/await, no classes unless state genuinely demands it.
-- Tests use `bun test` (import from `bun:test`).
-- Docs live in `docs/`; when behavior changes, update the page that documents it (start at [index](index.md)).
-
-```bash
-bun test            # run all tests
-bun run typecheck   # tsc --noEmit; must be clean before any task
-bun run dev "<prompt>"   # run the CLI from source
-bun run compile           # build a standalone binary
-```
+Docs live in `docs/`; when behavior changes, update the page that documents it. Start at the [index](index.md) to find the page for a feature.

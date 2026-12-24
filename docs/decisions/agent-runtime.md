@@ -1,6 +1,6 @@
 # ADR H0 · Runtime, provider and orchestration boundaries
 
-Accepted for the first development series, 24 December 2026. Revisit before a provider migration. Baseline 87acb09295ea916908c0dedff0e535e9733aecef, Haxford 0.5.0. Companion files live under sibling coordination/evaluations.
+Accepted for the first development series, 24 December 2026. Revisit before a provider migration. Baseline 87acb09295ea916908c0dedff0e535e9733aecef, Haxo 0.5.0. Companion files live under sibling coordination/evaluations.
 
 ## Decision
 
@@ -10,7 +10,7 @@ The [Bun compiler](https://bun.com/docs/compiler) already produces a runnable CL
 
 ## Measured provider comparison
 
-Same injected fetch, fragmented JSON tool arguments, one tool and two assistant responses, repeat with a string tool failure, then cancel after the first delta. No usage in SSE. All variants passed ordered text, exactly one execution, correct tool result id and contents, and abort without continuation under Bun 1.5.0, Node 26.15.1 and the Bun executable. The probes exercise SDKs directly, outside the Haxford loop and permission system.
+Same injected fetch, fragmented JSON tool arguments, one tool and two assistant responses, repeat with a string tool failure, then cancel after the first delta. No usage in SSE. All variants passed ordered text, exactly one execution, correct tool result id and contents, and abort without continuation under Bun 1.5.0, Node 26.15.1 and the Bun executable. The probes exercise SDKs directly, outside the Haxo loop and permission system.
 
 | SDK and OpenAI adapter | Installed KiB | Bun / Node / Bun executable median ms | Executable bytes | Missing input per step |
 |---|---:|---:|---:|---|

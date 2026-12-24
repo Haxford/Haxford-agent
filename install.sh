@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# haxford installer — https://github.com/Haxford/Haxford-agent
+# haxo installer — https://github.com/Haxford/Haxo-Agent
 #
-#   curl -fsSL https://haxford.dev/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Haxford/Haxo-Agent/main/install.sh | bash
 #
 # Downloads the prebuilt binary for this platform from GitHub Releases, verifies
 # its checksum, and installs it to ~/.local/bin.
 #
 # Environment:
-#   HAXFORD_VERSION          version to install (default: latest), e.g. v0.2.0
-#   HAXFORD_INSTALL_DIR      where the binary lands (default: ~/.local/bin)
-#   HAXFORD_NO_MODIFY_PATH   set to 1 to leave shell rc files alone
-#   HAXFORD_FORCE            set to 1 to reinstall even if up to date
+#   HAXO_VERSION          version to install (default: latest), e.g. v0.2.0
+#   HAXO_INSTALL_DIR      where the binary lands (default: ~/.local/bin)
+#   HAXO_NO_MODIFY_PATH   set to 1 to leave shell rc files alone
+#   HAXO_FORCE            set to 1 to reinstall even if up to date
 set -euo pipefail
 
-REPO="${HAXFORD_REPO:-Haxford/Haxford-agent}"
-DEST="${HAXFORD_INSTALL_DIR:-$HOME/.local/bin}"
-STATE="${XDG_DATA_HOME:-$HOME/.local/share}/haxford"
-WANT="${HAXFORD_VERSION:-latest}"
+REPO="${HAXO_REPO:-${HAXFORD_REPO:-Haxford}/Haxo-Agent}"
+DEST="${HAXO_INSTALL_DIR:-${HAXFORD_INSTALL_DIR:-$HOME}/.local/bin}"
+STATE="${XDG_DATA_HOME:-$HOME/.local/share}/haxo"
+WANT="${HAXO_VERSION:-${HAXFORD_VERSION:-latest}}"
 
 # --- output ------------------------------------------------------------------
 if [ -t 1 ] && [ "${NO_COLOR:-}" = "" ]; then
@@ -144,16 +144,16 @@ else
   base="https://github.com/$REPO/releases/latest/download"
 fi
 
-printf '\n%shaxford%s %s %s·%s %s\n\n' \
+printf '\n%shaxo%s %s %s·%s %s\n\n' \
   "$C_BOLD$C_ACCENT" "$C_OFF" "$version" "$C_DIM" "$C_OFF" "${targets%% *}"
 
 # --- already installed? ------------------------------------------------------
 installed=""
 [ -r "$STATE/version" ] && installed="$(cat "$STATE/version" 2>/dev/null || true)"
-if [ "${HAXFORD_FORCE:-0}" != 1 ] && [ -n "$installed" ] && [ "$installed" = "$version" ] \
-   && [ -x "$DEST/haxford" ]; then
+if [ "${HAXO_FORCE:-${HAXFORD_FORCE:-0}}" != 1 ] && [ -n "$installed" ] && [ "$installed" = "$version" ] \
+   && [ -x "$DEST/haxo" ]; then
   step "already at $version — nothing to do"
-  note "reinstall with HAXFORD_FORCE=1"
+  note "reinstall with HAXO_FORCE=1"
   printf '\n'
   exit 0
 fi
@@ -168,7 +168,7 @@ trap 'rm -rf "$tmp"' EXIT
 # cut before the packaging change.
 found=""
 for target in $targets; do
-  for asset in "haxford-${target}.tar.gz" "haxford-${target}"; do
+  for asset in "haxo-${target}.tar.gz" "haxo-${target}"; do
     status="$(url_status "$base/$asset")"
     case "$status" in
       200 | 206) found="$asset"; break 2 ;;
@@ -191,8 +191,8 @@ if [ -z "$found" ]; then
   git clone --depth 1 "https://github.com/$REPO.git" "$src" >/dev/null 2>&1 \
     || die "could not clone https://github.com/$REPO.git"
   ( cd "$src" && bun install && bun run compile ) || die "source build failed (output above)"
-  chmod +x "$src/haxford"
-  mv -f "$src/haxford" "$DEST/haxford"
+  chmod +x "$src/haxo"
+  mv -f "$src/haxo" "$DEST/haxo"
   version="source-$(cd "$src" 2>/dev/null && git rev-parse --short HEAD 2>/dev/null || echo build)"
 else
   step "downloading $found"
@@ -225,23 +225,23 @@ else
     *.tar.gz)
       have tar || die "need tar to unpack $found"
       tar -xzf "$tmp/$found" -C "$tmp" || die "could not unpack $found"
-      [ -f "$tmp/haxford" ] || die "$found did not contain a haxford binary"
+      [ -f "$tmp/haxo" ] || die "$found did not contain a haxo binary"
       ;;
-    *) mv -f "$tmp/$found" "$tmp/haxford" ;;
+    *) mv -f "$tmp/$found" "$tmp/haxo" ;;
   esac
-  chmod +x "$tmp/haxford"
+  chmod +x "$tmp/haxo"
   # Replace rather than write in place: an overwrite of a running binary is
   # ETXTBSY, a rename over it is not.
-  mv -f "$tmp/haxford" "$DEST/haxford" || die "could not install to $DEST/haxford"
+  mv -f "$tmp/haxo" "$DEST/haxo" || die "could not install to $DEST/haxo"
 fi
 
 printf '%s\n' "$version" > "$STATE/version"
-step "installed to $DEST/haxford"
+step "installed to $DEST/haxo"
 
 # --- smoke test --------------------------------------------------------------
-if ! "$DEST/haxford" --help >/dev/null 2>&1; then
+if ! "$DEST/haxo" --help >/dev/null 2>&1; then
   die "the installed binary did not run. If this is an older or virtualised CPU, retry with:
-    HAXFORD_VERSION=$version HAXFORD_FORCE=1 ... (baseline build)
+    HAXO_VERSION=$version HAXO_FORCE=1 ... (baseline build)
   Otherwise please open an issue at https://github.com/$REPO/issues"
 fi
 
@@ -249,7 +249,7 @@ fi
 on_path=0
 case ":$PATH:" in *":$DEST:"*) on_path=1 ;; esac
 
-if [ "$on_path" = 0 ] && [ "${HAXFORD_NO_MODIFY_PATH:-0}" != 1 ]; then
+if [ "$on_path" = 0 ] && [ "${HAXO_NO_MODIFY_PATH:-${HAXFORD_NO_MODIFY_PATH:-0}}" != 1 ]; then
   shell_name="$(basename "${SHELL:-sh}")"
   case "$shell_name" in
     zsh)  rc="${ZDOTDIR:-$HOME}/.zshrc"; line="export PATH=\"$DEST:\$PATH\"" ;;
@@ -261,7 +261,7 @@ if [ "$on_path" = 0 ] && [ "${HAXFORD_NO_MODIFY_PATH:-0}" != 1 ]; then
   esac
   if [ -n "$rc" ] && { [ ! -e "$rc" ] || ! grep -qF "$DEST" "$rc"; }; then
     mkdir -p "$(dirname "$rc")"
-    printf '\n# haxford\n%s\n' "$line" >> "$rc"
+    printf '\n# haxo\n%s\n' "$line" >> "$rc"
     step "added $DEST to PATH in ${rc/#$HOME/\~}"
     note "open a new shell, or run: $line"
   elif [ -n "$rc" ]; then
@@ -273,17 +273,17 @@ elif [ "$on_path" = 0 ]; then
   warn "$DEST is not on your PATH — add: export PATH=\"$DEST:\$PATH\""
 fi
 
-# A different haxford earlier on PATH silently wins every invocation.
+# A different haxo earlier on PATH silently wins every invocation.
 if [ "$on_path" = 1 ]; then
-  which_haxford="$(command -v haxford || true)"
-  if [ -n "$which_haxford" ] && [ "$which_haxford" != "$DEST/haxford" ]; then
-    warn "another haxford shadows this one: $which_haxford"
+  which_haxo="$(command -v haxo || true)"
+  if [ -n "$which_haxo" ] && [ "$which_haxo" != "$DEST/haxo" ]; then
+    warn "another haxo shadows this one: $which_haxo"
   fi
 fi
 
 # --- done --------------------------------------------------------------------
-printf '\n  %sready.%s run %shaxford%s to start.\n\n' "$C_BOLD" "$C_OFF" "$C_ACCENT" "$C_OFF"
+printf '\n  %sready.%s run %shaxo%s to start.\n\n' "$C_BOLD" "$C_OFF" "$C_ACCENT" "$C_OFF"
 note "key         export ANTHROPIC_API_KEY=… (or /connect inside the TUI)"
-note "upgrade     curl -fsSL https://haxford.dev/install.sh | bash"
-note "uninstall   rm $DEST/haxford"
+note "upgrade     curl -fsSL https://raw.githubusercontent.com/Haxford/Haxo-Agent/main/install.sh | bash"
+note "uninstall   rm $DEST/haxo"
 printf '\n'

@@ -79,16 +79,16 @@ In `plan` mode the read-only set — `read`, `glob`, `grep`, `todoread`, `todowr
 
 ## Compound bash commands
 
-A `bash` subject may hold a chain like `git status && rm -rf /`. haxford splits it on every command boundary (`&&`, `||`, `;`, `|`, `|&`, `&`, newlines, and the grouping/substitution forms `( ) { }` `$( )`), respecting quotes. **Every part must be permitted; the strictest verdict wins.** A rule written for the first command never vouches for the second.
+A `bash` subject may hold a chain like `git status && rm -rf /`. haxo splits it on every command boundary (`&&`, `||`, `;`, `|`, `|&`, `&`, newlines, and the grouping/substitution forms `( ) { }` `$( )`), respecting quotes. **Every part must be permitted; the strictest verdict wins.** A rule written for the first command never vouches for the second.
 
 Wrapper commands — `timeout`, `time`, `nice`, `nohup`, `stdbuf`, `noglob` — are stripped along with their arguments before matching, so `timeout 30 npm test` is judged as `npm test`. Leading `VAR=value` assignments are stripped too. Environment runners (`npx`, `docker exec`, `mise exec`, `devbox run`) are **not** stripped — stripping them would let `Bash(devbox run *)` stand in for `devbox run rm -rf .`.
 
 ## Always-allow persistence
 
-When you answer `always` (the `l` key) to a permission prompt, haxford:
+When you answer `always` (the `l` key) to a permission prompt, haxo:
 
 1. Remembers the decision for the rest of the process, keyed by `tool + matched pattern` (or `tool` alone for a blanket decision). Later matching requests skip the prompt.
-2. Writes the rule to `./.haxford/settings.local.json` in the project directory, so it **survives a restart**. This file is machine-local — add it to `.gitignore`; do not commit it.
+2. Writes the rule to `./.haxo/settings.local.json` in the project directory, so it **survives a restart**. This file is machine-local — add it to `.gitignore`; do not commit it.
 
 The pattern written is derived from the approved command, not the literal invocation: it keeps the leading one or two stable words (command + subcommand) and wildcards the arguments. `git commit -m "wip"` becomes `git commit *`; `ls -la` becomes `ls *`. A command with no stable leading word (`./scripts/deploy.sh`) yields the exact string, because there is no prefix that could be widened without covering scripts you never approved. At most five patterns are written per approval (one per command in a chain).
 
@@ -96,7 +96,7 @@ Denials are **never** remembered — you are asked again next time.
 
 ## Read-only bash allowlist
 
-In `plan` mode, and as the build-mode default for unmatched `bash`, haxford decides whether a command "only reads" using an **allowlist** — it answers "no" to anything it does not positively recognise. This is deliberate: a false positive breaks plan mode's one promise.
+In `plan` mode, and as the build-mode default for unmatched `bash`, haxo decides whether a command "only reads" using an **allowlist** — it answers "no" to anything it does not positively recognise. This is deliberate: a false positive breaks plan mode's one promise.
 
 Allowed unconditionally (read-only):
 

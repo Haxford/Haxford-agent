@@ -1,6 +1,6 @@
 # Tools
 
-haxford ships ten built-in tools. The model sees all of them on every turn; the [permission engine](permissions.md) decides which run without asking. Tools that fail return an error description as their result — the loop keeps going and the model can recover.
+haxo ships ten built-in tools. The model sees all of them on every turn; the [permission engine](permissions.md) decides which run without asking. Tools that fail return an error description as their result — the loop keeps going and the model can recover.
 
 | Tool | What it does | Default verdict |
 |---|---|---|
@@ -90,5 +90,5 @@ See [Security](security.md#untrusted-content) for what fetched pages mean for pr
 
 There are two routes:
 
-- **As an extension** — drop a `.ts` file in `~/.haxford/extensions/` that calls `haxford.registerTool(...)`; `/reload` picks it up. No rebuild, no fork. See [Extending → adding a tool](extending.md#adding-a-tool) for the API and the rejection rules (built-ins win id collisions).
+- **As an extension** — drop a `.ts` file in `~/.haxo/extensions/` that calls `haxo.registerTool(...)`; `/reload` picks it up. No rebuild, no fork. See [Extending → adding a tool](extending.md#adding-a-tool) for the API and the rejection rules (built-ins win id collisions).
 - **Compiled in** — implement the `Tool` contract from `src/types/tool.ts` and register it in `allTools()` (`src/tools/index.ts`). The list order is stable on purpose: it is rendered ahead of the system prompt, so it must not vary between requests. See [Architecture](architecture.md).
