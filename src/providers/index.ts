@@ -24,9 +24,6 @@ export {
   attributionHeaders,
 } from "./attribution.ts"
 
-/** Used when neither config nor HAXFORD_MODEL specifies a model. */
-export const DEFAULT_MODEL_SPEC = "openrouter/deepseek/deepseek-chat-v3.1"
-
 /**
  * Validate that a provider base URL uses HTTPS, or is a local address
  * where HTTP is acceptable.
@@ -423,7 +420,7 @@ export function parseModelSpec(spec: string): {
   if (slash <= 0 || slash === spec.length - 1) {
     throw new Error(
       `Invalid model spec ${JSON.stringify(spec)}: expected "provider/model", ` +
-        `e.g. "${DEFAULT_MODEL_SPEC}".`,
+        `e.g. "anthropic/claude-sonnet-5".`,
     )
   }
   return { provider: spec.slice(0, slash), modelID: spec.slice(slash + 1) }
@@ -573,9 +570,13 @@ export async function resolveModelAsync(
   return construct(def, provider, modelID, credential, config)
 }
 
-/** Default "provider/model" spec: HAXFORD_MODEL, else the built-in default. */
-export function defaultModelSpec(): string {
-  return env("HAXFORD_MODEL") ?? DEFAULT_MODEL_SPEC
+/**
+ * Model override from the environment, or undefined. There is no built-in
+ * default model: a fresh install starts with none until one is chosen, and
+ * the choice is remembered per project by the host.
+ */
+export function defaultModelSpec(): string | undefined {
+  return env("HAXFORD_MODEL")
 }
 
 /* -------------------------------------------------------------------------- */

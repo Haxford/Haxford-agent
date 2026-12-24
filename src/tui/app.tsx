@@ -627,6 +627,19 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
       switch (action.kind) {
         case "prompt":
           if (action.text.length === 0) return
+          if (model.length === 0) {
+            // No model chosen yet (no built-in default): the first prompt
+            // opens the picker instead of failing inside the loop with a
+            // resolution error. The host remembers the choice per project.
+            setUi((u) => ({
+              ...u,
+              showHelp: false,
+              showSessions: { kind: "idle" },
+              showModelPicker: true,
+            }))
+            showHint("pick a model first — it is remembered for this project", HINT_MS * 2)
+            return
+          }
           // Non-slash prompt (or /init): the HOST owns creating/persisting the
           // user message and running the loop.
           onPrompt(action.text)
@@ -745,7 +758,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           return
       }
     },
-    [changeMode, listAgents, listSkills, mode, onAbort, onCompact, onConnectProvider, onExit, onNewSession, onPrompt, onReload, pending, providerCatalog, resetOverlays, showHint, store],
+    [changeMode, listAgents, listSkills, mode, model, onAbort, onCompact, onConnectProvider, onExit, onNewSession, onPrompt, onReload, pending, providerCatalog, resetOverlays, showHint, store],
   )
 
   // The composer stays live while a run is in flight: submitting there

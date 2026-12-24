@@ -6,7 +6,6 @@ import {
   APP_VERSION,
   USER_AGENT,
   attributionHeaders,
-  DEFAULT_MODEL_SPEC,
   fetchOpenRouterCatalog,
   parseModelSpec,
   refreshOpenRouterCatalog,
@@ -378,25 +377,5 @@ describe("refreshOpenRouterCatalog", () => {
       "openrouter/vendor/recovered",
     ])
     expect(calls).toHaveLength(1)
-  })
-})
-
-/* -------------------------------------------------------------------------- */
-/* The out-of-box default                                                      */
-/* -------------------------------------------------------------------------- */
-
-describe("DEFAULT_MODEL_SPEC", () => {
-  test("names a provider the registry can actually build", () => {
-    const { provider, modelID } = parseModelSpec(DEFAULT_MODEL_SPEC)
-    expect(modelID).not.toBe("")
-
-    // An unknown provider throws before resolution ever looks for a key, so a
-    // default spec that names one fails on the very first turn of a fresh
-    // install — with no config to fall back on.
-    expect(() =>
-      resolveModel(DEFAULT_MODEL_SPEC, {
-        providers: { [provider]: { apiKey: "test-key-not-a-real-credential" } },
-      }),
-    ).not.toThrow()
   })
 })

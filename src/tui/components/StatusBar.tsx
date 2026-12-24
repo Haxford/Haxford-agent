@@ -221,10 +221,10 @@ export function footerSegments(opts: {
   }
 
   const short = shortModel(opts.model)
-  if (short.length > 0) {
-    if (segs.length > 0) segs.push({ text: " · ", role: "dim" })
-    segs.push({ text: short, role: "model" })
-  }
+  if (segs.length > 0) segs.push({ text: " · ", role: "dim" })
+  // An empty spec means no model is chosen yet (there is no built-in default);
+  // say so rather than silently dropping the segment.
+  segs.push({ text: short.length > 0 ? short : "no model", role: short.length > 0 ? "model" : "dim" })
 
   return segs
 }

@@ -62,7 +62,7 @@ Usage:
   haxford -p "<prompt>"        Print mode: non-interactive, streams to stdout
 
 Options:
-  -m, --model <spec>           provider/model (default: config or openrouter/deepseek/deepseek-chat-v3.1)
+  -m, --model <spec>           provider/model (default: last used for this project, else config)
       --mode <mode>            build | auto | plan  (default: build)
       --agent <name>           run as a named agent from .haxford/agents/ or ~/.haxford/agents/
   -p, --print                  Non-interactive print mode
@@ -179,7 +179,22 @@ async function runPrint(
   namedAgent?: NamedAgent,
 ): Promise<number> {
   const { session, history } = await openSession(cwd, args)
-  const model = pickModel(namedAgent, args.model, undefined, config.model, defaultModelSpec())
+  // Print mode honors the same chain as the TUI, last-used project state
+  // included, so `haxford -p …` behaves like the session it continues.
+  const model = pickModel(
+    namedAgent,
+    args.model,
+    loadProjectModel(cwd),
+    config.model,
+    defaultModelSpec(),
+  )
+  if (model === undefined) {
+    process.stderr.write(
+      "no model configured: pass -m/--model, set model in config, " +
+        "or pick one in the TUI (remembered per project)\n",
+    )
+    process.exit(2)
+  }
   const mode = pickMode(args.mode, args.modeSet, namedAgent)
 
   // No UI to ask: gated actions are denied unless the mode allows them.
@@ -236,6 +251,9 @@ async function runTui(
   namedAgent?: NamedAgent,
 ): Promise<void> {
   let { session, history } = await openSession(cwd, args)
+  // No built-in default: undefined means "not chosen yet". The TUI starts
+  // anyway — the status bar reads "no model" and the first prompt opens the
+  // picker — and the choice persists per project via saveProjectModel.
   let model = pickModel(
     namedAgent,
     args.model,
@@ -278,6 +296,15 @@ async function runTui(
             "queue is full — that prompt was not accepted. Wait for the current run, or press esc to interrupt it.",
         })
       }
+      return
+    }
+    if (model === undefined) {
+      // The app opens the picker before calling this for composer prompts;
+      // this backstop covers `--prompt` startup and queued flushes.
+      store.dispatch({
+        type: "notice",
+        message: "no model selected — pick one with /model (remembered per project)",
+      })
       return
     }
     running = true
@@ -354,7 +381,8 @@ async function runTui(
   }
 
   const onCompact = (): void => {
-    if (running || history.length === 0) return
+    // No model, nothing to compact into a summary with.
+    if (running || history.length === 0 || model === undefined) return
     void (async () => {
       try {
         const { summary } = await compactConversation({
@@ -478,7 +506,10 @@ async function runTui(
     const openrouterReady = curated.some(
       (m) => m.available && m.spec.startsWith("openrouter/"),
     )
-    const curatedSpecs = new Set([model, ...curated.map((m) => m.spec)])
+    const curatedSpecs = new Set([
+      ...(model === undefined ? [] : [model]),
+      ...curated.map((m) => m.spec),
+    ])
     const providerCatalog = [...new Set(
       [...curated, ...catalog].map((m) => m.spec.slice(0, m.spec.indexOf("/"))),
     )]
@@ -502,15 +533,15 @@ async function runTui(
             runtimeConnected.has(c.spec.slice(0, c.spec.indexOf("/"))),
         })),
     ]
-    if (!models.some((m) => m.spec === model)) {
+    if (model !== undefined && !models.some((m) => m.spec === model)) {
       models.unshift({ spec: model, available: true })
     }
     return React.createElement(HaxfordApp, {
       store,
       bridge,
-      model,
+      model: model ?? "",
       mode,
-      contextLimit: contextLimit(model),
+      contextLimit: contextLimit(model ?? ""),
       models,
       providerCatalog,
       onModelChange: (spec: string) => {
