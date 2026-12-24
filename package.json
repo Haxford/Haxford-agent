@@ -10,7 +10,8 @@
     "dev": "bun run src/index.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "compile": "bun build --compile --minify --outfile haxford ./src/index.ts"
+    "compile": "bun build --compile --minify --outfile haxford ./src/index.ts",
+    "build": "bun run compile && mkdir -p \"$HOME/.local/bin\" && ln -sf \"$PWD/haxford\" \"$HOME/.local/bin/haxford\" && echo \"linked: ~/.local/bin/haxford -> $PWD/haxford\""
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.0",
