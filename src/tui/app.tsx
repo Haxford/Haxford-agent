@@ -208,6 +208,8 @@ export function matchCommands(prefix: string): CommandRow[] {
   const p = prefix.trim().toLowerCase()
   if (p.length === 0 || !p.startsWith("/")) return []
   const byPrefix = COMMANDS.filter((c) => c.command.toLowerCase().startsWith(p))
+  const exact = byPrefix.find(row => row.command === p)
+  if (exact) return [exact]
   if (byPrefix.length > 0) return byPrefix
   return COMMANDS.filter((c) => subsequence(c.command.toLowerCase(), p))
 }
@@ -394,7 +396,6 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
     onAbort,
     onModelChange,
     onConnectProvider,
-    verifyProviderKey,
     onProviderConnect,
     onCompact,
     onReload,
@@ -465,7 +466,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   const composerRef = useRef<ComposerHandle | undefined>(undefined)
   // Exact single match (user typed a full command) => popup yields Enter back
   // to normal submission; otherwise typing "/e" + enter would instantly exit.
-  const acVisible = acMatches.length > 0 && !acDismissed
+  const acVisible = acMatches.length > 0 && !acDismissed && !ui.showModelPicker && !ui.showConnect && pending === undefined
   const acActive = acVisible && !isExactCommandMatch(acMatches, composerValue)
 
   // Reset the popup cursor and re-arm filtering whenever the typed value changes.
@@ -570,26 +571,15 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
       else if (c === "d") bridge.resolve("deny")
       return
     }
-    // The /connect dialog is modal while open — it owns its own keystrokes.
-    if (ui.showConnect) return
-    // Esc while the loop is running signals abort (host owns AbortController).
-    // Read live status from the store to avoid any closure staleness. While
-    // the slash popup is up, Esc means "dismiss the popup" (the Composer
-    // routes it there) — aborting on the same keypress would make Esc do two
-    // things at once; the next Esc, with the popup closed, aborts.
-    if (key.escape && store.getState().status === "running" && !acActive) {
-      onAbort()
-      return
-    }
-    // Escape closes any open overlay (help / sessions / model / listing).
-    if (
-      key.escape &&
-      (ui.showHelp ||
-        ui.showSessions.kind !== "idle" ||
-        ui.showModelPicker ||
-        ui.showListing.kind !== "idle")
-    ) {
-      setUi((u) => ({ ...u, showHelp: false, showSessions: { kind: "idle" }, showModelPicker: false, showConnect: false, showListing: { kind: "idle" } }))
+    // Modal components own Esc, including back-navigation inside a picker.
+    if (ui.showConnect || ui.showModelPicker || ui.showSessions.kind === "ready") return
+    if (key.escape) {
+      if (acActive) return
+      if (ui.showHelp || ui.showSessions.kind !== "idle" || ui.showListing.kind !== "idle") {
+        resetOverlays()
+      } else if (store.getState().status === "running") {
+        onAbort()
+      }
       return
     }
     // Tab in the empty-ish, idle, overlay-free composer cycles the permission
@@ -620,7 +610,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   )
 
   const submit = useCallback(
-    (value: string) => {
+    (value: string): boolean | void => {
       // Ignore submissions while a permission dialog is modal.
       if (pending !== undefined) return
       const action = parseSlashCommand(value, mode)
@@ -637,8 +627,8 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
               showSessions: { kind: "idle" },
               showModelPicker: true,
             }))
-            showHint("pick a model first — it is remembered for this project", HINT_MS * 2)
-            return
+            showHint("choose a model · press enter again to send your draft", HINT_MS * 2)
+            return false
           }
           // Non-slash prompt (or /init): the HOST owns creating/persisting the
           // user message and running the loop.
@@ -737,11 +727,12 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
         case "connect":
           // Without a host hook the command is harmless: it reports that the
           // connect flow is not wired, so the user knows why nothing opened.
-          if (onConnectProvider === undefined && providerCatalog === undefined) {
+          if (onConnectProvider === undefined || !providerCatalog?.length) {
             store.dispatch({ type: "notice", message: "connect not wired in this host" })
             resetOverlays()
             return
           }
+          setConnectProvider(undefined) // plain /connect starts at the chooser
           setUi((u) => ({ ...u, showHelp: false, showSessions: { kind: "idle" }, showModelPicker: false, showConnect: true }))
           return
         case "notice":
@@ -806,23 +797,26 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   )
 
   const closeModelPicker = useCallback(() => {
+    clearHint()
     setUi((u) => ({ ...u, showModelPicker: false }))
-  }, [])
+  }, [clearHint])
 
   const selectModel = useCallback(
     (spec: string) => {
-      setUi((u) => ({ ...u, showModelPicker: false }))
+      closeModelPicker()
       onModelChange(spec)
     },
-    [onModelChange],
+    [closeModelPicker, onModelChange],
   )
 
   const closeConnect = useCallback(() => {
+    setConnectProvider(undefined)
     setUi((u) => ({ ...u, showConnect: false }))
   }, [])
 
   const submitConnect = useCallback(
     (provider: string, apiKey: string, baseURL?: string) => {
+      setConnectProvider(undefined)
       setUi((u) => ({ ...u, showConnect: false }))
       onConnectProvider?.(provider, apiKey, baseURL)
     },
@@ -833,12 +827,15 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   // decides what to do; a common choice is to open the same /connect dialog,
   // which the app already renders when `showConnect` is true. Without a host
   // hook the row is hidden, so this never fires.
+  const [connectProvider, setConnectProvider] = useState<string | undefined>(undefined)
   const handleProviderConnect = useCallback(
     (_provider: string) => {
+      clearHint()
+      setConnectProvider(_provider)
       setUi((u) => ({ ...u, showModelPicker: false, showConnect: true }))
       onProviderConnect?.(_provider)
     },
-    [onProviderConnect],
+    [clearHint, onProviderConnect],
   )
 
   // --- Slash autocomplete handlers ---
@@ -853,15 +850,16 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
     setAcCursor(0)
   }, [])
 
-  const onPopupAccept = useCallback(() => {
+  const onPopupAccept = useCallback((key: "tab" | "enter") => {
     const row = acMatches[acCursor] ?? acMatches[0]
-    if (row === undefined) return
-    // Always complete into the real input; no-arg commands then submit with
-    // a natural Enter (never auto-run from a partial prefix like "/e").
-    const completed = takesArg(row.command) ? `${row.command} ` : row.command
-    composerRef.current?.set(completed)
-    setComposerValue(completed)
-  }, [acCursor, acMatches])
+    if (!row) return
+    if (key === "enter" && row.opensMenu) {
+      composerRef.current?.set("")
+      submit(row.command)
+    } else {
+      composerRef.current?.set(takesArg(row.command) ? `${row.command} ` : row.command)
+    }
+  }, [acCursor, acMatches, submit])
 
   // The composer's rail colour carries the mode now, so the placeholder no
   // longer has to spell it out — except in plan mode, where the read-only
@@ -869,10 +867,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
   const composerPlaceholder = composerDisabled
     ? pending !== undefined
       ? "awaiting approval…"
-      : // An overlay owns the keyboard, but the agent is idle. Saying
-        // "agent running…" here was a plain lie, and it made a stuck-looking
-        // picker read as a stuck-looking run.
-        "esc to close"
+      : ui.showModelPicker || ui.showConnect ? "esc to go back" : "esc to close"
     : running
       ? "queued until the current run finishes…"
       : mode === "plan"
@@ -1040,7 +1035,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           </Box>
         ) : null}
 
-        {ui.showSessions.kind === "ready" ? (
+        {pending === undefined && ui.showSessions.kind === "ready" ? (
           <Box marginTop={1}>
             <SessionPicker
               sessions={ui.showSessions.sessions}
@@ -1059,7 +1054,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           </Box>
         ) : null}
 
-        {ui.showModelPicker ? (
+        {pending === undefined && ui.showModelPicker ? (
           <Box marginTop={1}>
             <ModelPicker
               models={models}
@@ -1067,17 +1062,18 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
               onSelect={selectModel}
               onCancel={closeModelPicker}
               providerCatalog={providerCatalog}
-              onProviderConnect={handleProviderConnect}
+              onProviderConnect={providerCatalog?.length && onConnectProvider ? handleProviderConnect : onProviderConnect}
             />
           </Box>
         ) : null}
 
-        {ui.showConnect && providerCatalog !== undefined ? (
+        {pending === undefined && ui.showConnect && providerCatalog !== undefined ? (
           <Box marginTop={1}>
             <ConnectDialog
               providerCatalog={providerCatalog}
               onConnect={submitConnect}
               onCancel={closeConnect}
+              initialProvider={connectProvider}
             />
           </Box>
         ) : null}
@@ -1135,6 +1131,18 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           </Box>
         ) : null}
 
+        {/* First-run guidance (omp's tip line): with no model chosen, the one
+            thing a fresh user must do is connect a provider and pick a model.
+            It disappears the moment a model is active. */}
+        {model.length === 0 && pending === undefined && !running && !ui.showModelPicker && !ui.showConnect && !ui.showHelp && ui.showSessions.kind === "idle" ? (
+          <Box marginBottom={1}>
+            <Text dimColor>
+              <Text italic>{"Tip: "}</Text>
+              {"/connect adds a provider (API key or local daemon), /model picks who answers"}
+            </Text>
+          </Box>
+        ) : null}
+
         <Composer
           disabled={composerDisabled}
           mode={mode}
@@ -1148,7 +1156,7 @@ export function HaxfordApp(props: HaxfordAppProps): React.ReactElement {
           onPopupDismiss={onPopupDismiss}
           onPopQueued={() => store.popLastQueued()}
           autocomplete={
-            acVisible ? <SlashAutocomplete matches={acMatches} cursor={acCursor} typed={composerValue} /> : null
+            acActive ? <SlashAutocomplete matches={acMatches} cursor={acCursor} typed={composerValue} /> : null
           }
         />
 

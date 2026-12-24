@@ -12,16 +12,6 @@ import { COMMANDS } from "../src/tui/components/HelpPanel.tsx"
 import { createTuiStore } from "../src/tui/store.ts"
 import { renderFixed } from "./helpers/ink.ts"
 
-/**
- * NOTE: @inkjs/ui TextInput does not receive stdin in the ink-testing-library
- * harness (its onChange/onSubmit never fire because it requires a real raw-mode
- * TTY). Slash-command submission therefore cannot be driven through the
- * Composer here. The interactive /help, /model, /exit, /clear, /sessions flows
- * are instead verified by the live demo (`bun run src/tui/demo.tsx`) and by the
- * pure reducer/store tests. These tests cover the App's own useInput handler
- * (a/l/d, Esc-abort) and store/bridge-driven rendering.
- */
-
 /** Flush pending microtasks so useSyncExternalStore + input re-renders settle. */
 function flush(ms = 30): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
@@ -29,52 +19,70 @@ function flush(ms = 30): Promise<void> {
 
 /** Minimal host wiring for render tests. */
 function mount(overrides: {
+  model?: string
   models?: string[]
   mode?: "build" | "auto" | "plan"
   onAbort?: () => void
   onModelChange?: (s: string) => void
   onModeChange?: (m: "build" | "auto" | "plan") => void
   onCompact?: () => void
+  onNewSession?: () => void
   listSessions?: () => Promise<SessionInfo[]>
 } = {}) {
   const store = createTuiStore([])
   const bridge = createApprovalBridge()
-  const calls: { abort: number; model: string[]; mode: ("build" | "auto" | "plan")[]; compact: number } = {
-    abort: 0, model: [], mode: [], compact: 0,
+  const calls: {
+    abort: number; model: string[]; mode: ("build" | "auto" | "plan")[]
+    compact: number; prompts: string[]; newSessions: number
+  } = {
+    abort: 0, model: [], mode: [], compact: 0, prompts: [], newSessions: 0,
   }
-  const inst = renderFixed(
-    React.createElement(HaxfordApp, {
-      store,
-      bridge,
-      model: "mock/demo",
-      mode: overrides.mode ?? "build",
-      models: overrides.models ?? ["mock/demo", "anthropic/claude", "openai/gpt-4o"],
-      onPrompt: () => {},
-      onAbort: () => { calls.abort++; overrides.onAbort?.() },
-      onModelChange: (s) => { calls.model.push(s); overrides.onModelChange?.(s) },
-      onModeChange: (m) => { calls.mode.push(m); overrides.onModeChange?.(m) },
-      onCompact: () => { calls.compact++; overrides.onCompact?.() },
-      onExit: () => {},
-      onNewSession: () => {},
-      listSessions: overrides.listSessions ?? (async () => []),
-      onResumeSession: () => {},
-    }),
-  )
-  return { store, bridge, inst, calls }
+  const element = (model: string) => React.createElement(HaxfordApp, {
+    store,
+    bridge,
+    model,
+    mode: overrides.mode ?? "build",
+    models: overrides.models ?? ["mock/demo", "anthropic/claude", "openai/gpt-4o"],
+    onPrompt: (t) => { calls.prompts.push(t); },
+    onAbort: () => { calls.abort++; overrides.onAbort?.() },
+    onModelChange: (s) => { calls.model.push(s); overrides.onModelChange?.(s) },
+    onModeChange: (m) => { calls.mode.push(m); overrides.onModeChange?.(m) },
+    onCompact: () => { calls.compact++; overrides.onCompact?.() },
+    onExit: () => {},
+    onNewSession: () => { calls.newSessions++; overrides.onNewSession?.() },
+    listSessions: overrides.listSessions ?? (async () => []),
+    onResumeSession: () => {},
+  })
+  const inst = renderFixed(element(overrides.model ?? "mock/demo"))
+  return { store, bridge, inst, calls, element }
 }
 
 describe("HaxfordApp rendering + app-level input", () => {
-  test("initial render shows the pi-style header and the footer", () => {
+  test("a fresh install tips the user toward /connect; a chosen model clears it", () => {
+    const withNone = mount({ model: "" })
+    expect(withNone.inst.lastFrame() ?? "").toContain("Tip:")
+    expect(withNone.inst.lastFrame() ?? "").toContain("/connect")
+    withNone.inst.unmount()
+
+    const withModel = mount()
+    expect(withModel.inst.lastFrame() ?? "").not.toContain("Tip:")
+    withModel.inst.unmount()
+  })
+
+  test("initial render shows the geometric-H header and the footer", () => {
     const { inst } = mount()
     const frame = inst.lastFrame() ?? ""
-    // Header line 1: bare name+version; lines 2-3: hints, self-description.
+    // Header: H glyph, name+version, the three shortcuts, the two keys.
     expect(frame).toContain("haxford v")
+    expect(frame).toContain("\u2560\u2550\u2563") // ╠═╣ crossbar
     expect(frame).toContain("esc interrupt")
-    expect(frame).toContain("~/.haxford/EXTENDING.md")
-    // Footer: what is answering. The mode moved out of the right cluster —
-    // the composer's prompt glyph is the mode indicator now.
-    expect(frame).toContain("demo")
+    expect(frame).toContain("/model")
+    expect(frame).toContain("/sessions")
     expect(frame).toContain("/help")
+    // The permanent extension path is gone from the header.
+    expect(frame).not.toContain("~/.haxford/EXTENDING.md")
+    // Footer: what is answering.
+    expect(frame).toContain("demo")
     // No ASCII art: the wordmark line is plain text.
     expect(frame).not.toContain("\u2588")
     expect(frame).not.toContain("\u2580")
@@ -100,11 +108,13 @@ describe("HaxfordApp rendering + app-level input", () => {
       expect(frame).not.toContain(corner)
     }
     // The input is bracketed by rules: full-width horizontals with no
-    // corners of their own.
+    // corners of their own. The lower rule carries the mode by name at its
+    // right end, so the mode reads without colour.
     const rules = frame
       .split("\n")
-      .filter((l) => /^\u2500+$/.test(l.trim()) && l.trim().length > 20)
+      .filter((l) => l.trim().startsWith("\u2500") && l.trim().length > 20)
     expect(rules).toHaveLength(2)
+    expect(rules[1]).toContain("build")
   })
 
   test("Composer stays live while running, with a queued-hint placeholder", async () => {
@@ -431,6 +441,81 @@ function composerLine(frame: string): string {
 }
 
 describe("slash popup interaction (input stays live)", () => {
+  test("first prompt survives cancel and selection until an explicit send", async () => {
+    const { inst, calls, element } = mount({ model: "", models: ["mock/demo"] })
+    for (const key of ["review this", "\r", "\x1b"]) {
+      inst.stdin.write(key)
+      await flush(65)
+    }
+    expect(composerLine(inst.lastFrame() ?? "")).toContain("review this")
+    expect(inst.lastFrame()).not.toContain("send your draft")
+    for (const key of [" file", "\r", "\r", "\r"]) {
+      inst.stdin.write(key)
+      await flush()
+    }
+    expect(calls.model).toEqual(["mock/demo"])
+    inst.rerender(element(calls.model[0]!))
+    await flush()
+    expect(calls.prompts).toEqual([])
+    expect(composerLine(inst.lastFrame() ?? "")).toContain("review this file")
+    inst.stdin.write("\r")
+    await flush()
+    expect(calls.prompts).toEqual(["review this file"])
+    inst.unmount()
+  })
+
+  test("exact /mode cycles mode while Tab on /mo only completes /model", async () => {
+    const { inst, calls } = mount()
+    for (const key of ["/mode", "\r", "/mo", "\t"]) {
+      inst.stdin.write(key)
+      await flush()
+    }
+    expect(calls.mode).toEqual(["auto"])
+    expect(composerLine(inst.lastFrame() ?? "")).toContain("/model")
+    expect(inst.lastFrame()).not.toContain("search provider")
+    inst.unmount()
+  })
+
+  test("Esc backs out of models, then providers, before interrupting the turn", async () => {
+    const { inst, calls, store } = mount()
+    store.dispatch({ type: "turn.start", turn: 1 })
+    for (const key of ["/mo", "\r", "\r"]) {
+      inst.stdin.write(key)
+      await flush()
+    }
+    expect(inst.lastFrame()).toContain("· models")
+    inst.stdin.write("\x1b")
+    await flush(65)
+    expect(inst.lastFrame()).toContain("search provider")
+    expect(inst.lastFrame()).not.toContain("+ connect")
+    inst.stdin.write("\x1b")
+    await flush(65)
+    expect(inst.lastFrame()).not.toContain("search provider")
+    expect(calls.abort).toBe(0)
+    inst.stdin.write("\x1b")
+    await flush(65)
+    expect(calls.abort).toBe(1)
+    inst.unmount()
+  })
+
+  test("a pending permission owns input over an open picker", async () => {
+    const { inst, calls, bridge } = mount()
+    inst.stdin.write("/model")
+    await flush()
+    inst.stdin.write("\r")
+    await flush()
+    const decision = bridge.askPermission({ tool: "bash", args: { command: "ls" }, title: "ls", sessionID: "s" })
+    await flush()
+    inst.stdin.write("\r")
+    await flush()
+    inst.stdin.write("\x1b")
+    expect(await decision).toBe("deny")
+    await flush(65)
+    expect(inst.lastFrame()).toContain("search provider")
+    expect(calls.model).toEqual([])
+    inst.unmount()
+  })
+
   test("typing after '/' live-filters the popup and keeps editing", async () => {
     const { inst } = mount()
     inst.stdin.write("/c")
@@ -467,18 +552,30 @@ describe("slash popup interaction (input stays live)", () => {
     inst.unmount()
   })
 
-  test("enter accepts the highlighted command; the next enter runs it", async () => {
+  test("enter on a highlighted safe command opens it directly", async () => {
     const { inst } = mount()
     inst.stdin.write("/he")
     await flush()
     expect(inst.lastFrame() ?? "").toContain("show this help")
-    inst.stdin.write("\r") // accept -> "/help"
-    await flush()
-    expect(composerLine(inst.lastFrame() ?? "")).toContain("/help")
-    inst.stdin.write("\r") // exact match -> Enter submits, help panel opens
+    inst.stdin.write("\r") // /help is safe: it opens at once, partial text cleared
     await flush()
     // A help-table row the default frame never shows.
     expect(inst.lastFrame() ?? "").toContain("/compact")
+    expect(composerLine(inst.lastFrame() ?? "")).not.toContain("/he")
+    inst.unmount()
+  })
+
+  test("enter on a highlighted destructive command completes it, never runs it", async () => {
+    const { inst, calls } = mount()
+    inst.stdin.write("/cl")
+    await flush()
+    expect(inst.lastFrame() ?? "").toContain("start a fresh session")
+    inst.stdin.write("\r") // /clear is not safe: completed into the input only
+    await flush()
+    expect(composerLine(inst.lastFrame() ?? "")).toContain("/clear")
+    // The command did not run: no prompt, no new session, nothing sent.
+    expect(calls.prompts).toEqual([])
+    expect(calls.newSessions).toBe(0)
     inst.unmount()
   })
 
@@ -566,6 +663,35 @@ describe("ModelPicker two-level render", () => {
     inst.stdin.write("\r")
     await flush()
     expect(connect).toEqual(["moonshot"])
+    inst.unmount()
+  })
+
+  test("enter on an unavailable model routes to that provider's connect flow", async () => {
+    const connect: string[] = []
+    const onSelect = () => {}
+    const inst = renderFixed(
+      React.createElement(ModelPicker, {
+        models: [
+          { spec: "anthropic/claude-sonnet-5", available: true },
+          // A connected provider can still carry an unusable model: an
+          // unpulled ollama tag, a catalog entry behind a lapsed key.
+          { spec: "anthropic/claude-opus-5", available: false },
+        ],
+        current: "anthropic/claude-sonnet-5",
+        onSelect,
+        onCancel: () => {},
+        providerCatalog: [{ name: "anthropic", connected: true }],
+        onProviderConnect: (p) => connect.push(p),
+      }),
+    )
+    await flush()
+    inst.stdin.write("\r") // level 1 -> level 2 (anthropic is connected)
+    await flush()
+    inst.stdin.write("\x1b[B") // down to the unavailable model
+    await flush()
+    inst.stdin.write("\r")
+    await flush()
+    expect(connect).toEqual(["anthropic"])
     inst.unmount()
   })
 

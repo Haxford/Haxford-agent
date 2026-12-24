@@ -34,12 +34,17 @@ const TMP = process.env["TMPDIR"] ?? "/tmp"
 let home: string
 let oldHome: string | undefined
 let oldTheme: string | undefined
+let oldAgentSkills: string | undefined
 
 beforeEach(async () => {
   home = path.join(TMP, `haxford-ext-${crypto.randomUUID()}`)
   oldHome = process.env["HAXFORD_HOME"]
   oldTheme = process.env["HAXFORD_THEME"]
+  oldAgentSkills = process.env["AGENT_SKILLS_HOME"]
   process.env["HAXFORD_HOME"] = home
+  // The cross-harness root (~/.agents/skills) is ambient: whatever the host
+  // machine has installed must not reach these tests.
+  process.env["AGENT_SKILLS_HOME"] = path.join(home, "agents-skills")
   delete process.env["HAXFORD_THEME"]
   await Bun.write(path.join(home, ".keep"), "")
 })
@@ -53,6 +58,8 @@ afterEach(async () => {
   else process.env["HAXFORD_HOME"] = oldHome
   if (oldTheme === undefined) delete process.env["HAXFORD_THEME"]
   else process.env["HAXFORD_THEME"] = oldTheme
+  if (oldAgentSkills === undefined) delete process.env["AGENT_SKILLS_HOME"]
+  else process.env["AGENT_SKILLS_HOME"] = oldAgentSkills
   await rm(home, { recursive: true, force: true })
 })
 
