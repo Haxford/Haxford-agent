@@ -86,6 +86,19 @@ interface CliArgs {
   update: boolean
 }
 
+/** A flag's value is missing: fail fast instead of binding undefined. */
+function argError(message: string): never {
+  process.stderr.write(`${message}\n`)
+  process.exit(2)
+}
+
+/** Reads the value that follows a flag, failing when the flag is last. */
+function valueArg(argv: string[], i: number, flag: string): string {
+  const v = argv[i]
+  if (v === undefined) argError(`flag ${flag} needs a value`)
+  return v
+}
+
 function parseArgs(argv: string[]): CliArgs {
   const args: CliArgs = {
     prompt: "",
@@ -103,17 +116,19 @@ function parseArgs(argv: string[]): CliArgs {
     if (a === "-h" || a === "--help") args.help = true
     else if (a === "-p" || a === "--print") args.print = true
     else if (a === "-c" || a === "--continue") args.cont = true
-    else if (a === "-m" || a === "--model") args.model = argv[++i]
-    else if (a === "-s" || a === "--session") args.session = argv[++i]
+    else if (a === "-m" || a === "--model") args.model = valueArg(argv, ++i, a)
+    else if (a === "-s" || a === "--session") args.session = valueArg(argv, ++i, a)
     else if (a === "-v" || a === "--version") args.version = true
     else if (a === "update") args.update = true
-    else if (a === "--agent") args.agent = argv[++i]
+    else if (a === "--agent") args.agent = valueArg(argv, ++i, a)
     else if (a === "--mode") {
-      const m = argv[++i]
+      const m = valueArg(argv, ++i, a)
       if (m === "build" || m === "auto" || m === "plan") {
         args.mode = m
         args.modeSet = true
-      }
+      } else argError(`invalid --mode: ${m} (expected build, auto or plan)`)
+    } else if (a.length > 1 && a.startsWith("-") && a !== "--") {
+      argError(`unknown flag: ${a}`)
     } else words.push(a)
   }
   args.prompt = words.join(" ")

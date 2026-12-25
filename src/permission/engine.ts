@@ -601,8 +601,11 @@ function pathTrusted(
   return patterns.some((raw) => {
     const pattern = raw.trim()
     if (pattern === "") return false
-    // A directory written without a wildcard trusts everything beneath it.
-    const expanded = pattern.endsWith("/") ? `${pattern}**` : pattern
+    // A directory written without a wildcard trusts everything beneath it —
+    // both the trailing-slash form and the bare-name form ("src" means "src/").
+    let expanded = pattern
+    if (pattern.endsWith("/")) expanded = `${pattern}**`
+    else if (!pattern.includes("*") && !pattern.includes("/")) expanded = `${pattern}/**`
     return candidates.some((candidate) => matches(expanded, candidate, false))
   })
 }

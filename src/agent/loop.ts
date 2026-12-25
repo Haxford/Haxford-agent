@@ -514,11 +514,13 @@ export async function* runAgentLoop(
   const maybeCompact = async function* (): AsyncGenerator<AgentEvent> {
     if (compactionDisabled) return
 
-    const modelMessages = toModelMessages(conversation)
-    const pressure = lastInput ?? estimateTokens(modelMessages)
+    // A real token count from the previous turn beats an estimate; don't
+    // rebuild and stringify the whole history just to throw it away.
+    const pressure = lastInput ?? estimateTokens(toModelMessages(conversation))
     if (pressure <= limit * compactAt) return
     // Nothing older than the tail to summarize — compacting cannot help.
     if (conversation.length <= COMPACT_TAIL) return
+    const modelMessages = toModelMessages(conversation)
 
     const percent = Math.round((pressure / limit) * 100)
 

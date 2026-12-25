@@ -178,10 +178,7 @@ export function reduce(state: TuiState, event: AgentEvent): TuiState {
       // preserve their type — a delta accumulates onto their text, not rewrites
       // them into TextParts.
       if (part.type === "text" || part.type === "reasoning") {
-        const updated: TextPart | ReasoningPart =
-          part.type === "text"
-            ? { ...part, text: part.text + event.delta }
-            : { ...part, text: part.text + event.delta }
+        const updated: TextPart | ReasoningPart = { ...part, text: part.text + event.delta }
         const parts = msg.parts.slice()
         parts[pi] = updated
         msg.parts = parts

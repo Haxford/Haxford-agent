@@ -71,6 +71,13 @@ export async function startMcp(cwd: string): Promise<McpStartupResult> {
   const tools: Tool[] = []
   const seenToolIDs = new Set<string>()
 
+  // Global servers probe concurrently: one hung or unreachable server must
+  // not add its full request timeout to every other server's startup.
+  const pending: {
+    name: string
+    connection: ReturnType<typeof createMcpServerConnection>
+    tools: ReturnType<ReturnType<typeof createMcpServerConnection>["listTools"]>
+  }[] = []
   for (const [name, serverConfig] of Object.entries(config.mcpServers)) {
     const connection = createMcpServerConnection(name, serverConfig, { cwd })
     connections.push(connection)
@@ -94,7 +101,17 @@ export async function startMcp(cwd: string): Promise<McpStartupResult> {
       continue
     }
 
-    const listed = await connection.listTools()
+    pending.push({ name, connection, tools: connection.listTools() })
+  }
+
+  const settled = await Promise.all(
+    pending.map(async ({ name, connection, tools }) => ({
+      name,
+      connection,
+      listed: await tools,
+    })),
+  )
+  for (const { name, connection, listed } of settled) {
     if (!listed.ok) {
       warnings.push(`mcp server ${JSON.stringify(name)}: ${listed.error}`)
       continue

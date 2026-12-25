@@ -412,13 +412,10 @@ async function loadStandingContext(cwd: string): Promise<string | undefined> {
   const sources = [
     initContextPath(),
     path.join(cwd, "AGENTS.md"),
-    // The pre-rebrand context file is still read when the new one is absent.
-    ...(existsSync(path.join(cwd, PROJECT_CONTEXT_FILE)) ||
-      existsSync(path.join(cwd, ".haxfordcontext"))
-      ? [path.join(cwd, PROJECT_CONTEXT_FILE), path.join(cwd, ".haxfordcontext")].filter((f) =>
-          existsSync(f),
-        )
-      : [path.join(cwd, PROJECT_CONTEXT_FILE)]),
+    // The pre-rebrand context file is still read when the new one is absent
+    // (readOptionalText skips missing files itself — no pre-filtering needed).
+    path.join(cwd, PROJECT_CONTEXT_FILE),
+    path.join(cwd, ".haxfordcontext"),
   ]
 
   const sections: string[] = []
