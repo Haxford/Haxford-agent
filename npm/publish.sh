@@ -2,12 +2,21 @@
 # Publishes haxo to npm: one platform package per release tarball, then the
 # meta package that pulls them in via optionalDependencies.
 #
-# Required: NPM_TOKEN (npm automation token). Without it the script exits 0
-# after a dry-run-style report, so CI stays green before the secret exists.
+# Auth: npm trusted publishing. In CI the workflow's OIDC token does the
+# login (each package's Trusted Publisher on npmjs.com must point at this
+# repo and workflow). Locally, a logged-in `npm` works for the one-time
+# bootstrap. Requires npm >= 11.5.1 (trusted publishing + provenance).
 # Env: DRY_RUN=1 prints what it would publish without publishing.
 #      TAG=v0.1.0 release tag to pull binaries from (default: v<version>).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+npm_major=$(npm --version | cut -d. -f1)
+npm_minor=$(npm --version | cut -d. -f2)
+if [ "$npm_major" -lt 11 ] || { [ "$npm_major" = "11" ] && [ "$npm_minor" -lt 5 ]; }; then
+  echo "npm >= 11.5.1 is required for trusted publishing (found $(npm --version))" >&2
+  exit 1
+fi
 
 VERSION=$(node -p "require('./package.json').version")
 TAG="${TAG:-v$VERSION}"
@@ -74,7 +83,7 @@ EOF
   if [ "${DRY_RUN:-0}" = "1" ]; then
     echo "[dry-run] would publish $name@$VERSION from $url"
   else
-    (cd "$dir" && npm publish --access public --registry "$REGISTRY")
+    (cd "$dir" && npm publish --provenance --access public --registry "$REGISTRY")
   fi
   published=$((published + 1))
 done
@@ -106,7 +115,7 @@ elif ! npm view "haxo@$VERSION" version >/dev/null 2>&1; then
   # Gated on the meta package's own state, not on whether any platform
   # package was new: a re-run after a failed meta publish must still fix
   # the release instead of skipping it forever.
-  (cd "$metadir" && npm publish --access public --registry "$REGISTRY")
+  (cd "$metadir" && npm publish --provenance --access public --registry "$REGISTRY")
 else
   echo "skip haxo@$VERSION (already published)"
 fi
